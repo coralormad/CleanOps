@@ -6,6 +6,7 @@ export interface TurnoEmparejado {
   empleadaId: string
   empleadaNombre: string
   ubicacionNombre: string
+  ubicacionId: string
   entrada: string
   salida: string | null
   horas: number | null
@@ -19,6 +20,7 @@ interface Filtros {
 interface FichajeCrudo {
   id: string
   empleada_id: string
+  ubicacion_id: string
   tipo: 'entrada' | 'salida'
   fecha_hora_dispositivo: string
   empleadas: { nombre_completo: string } | null
@@ -34,7 +36,7 @@ export function useTurnosEmparejados(filtros: Filtros) {
 
     const { data, error } = await supabase
       .from('fichajes')
-      .select('id, empleada_id, tipo, fecha_hora_dispositivo, empleadas!fichajes_empleada_id_fkey ( nombre_completo ), ubicaciones_portales ( nombre )')
+      .select('id, empleada_id, ubicacion_id, tipo, fecha_hora_dispositivo, empleadas!fichajes_empleada_id_fkey ( nombre_completo ), ubicaciones_portales ( nombre )')
       .gte('fecha_hora_dispositivo', filtros.desde)
       .lte('fecha_hora_dispositivo', filtros.hasta)
       .order('empleada_id', { ascending: true })
@@ -58,6 +60,7 @@ export function useTurnosEmparejados(filtros: Filtros) {
             empleadaId: entradaAbierta.empleada_id,
             empleadaNombre: entradaAbierta.empleadas?.nombre_completo ?? 'Desconocida',
             ubicacionNombre: entradaAbierta.ubicaciones_portales?.nombre ?? 'Edificio',
+            ubicacionId: entradaAbierta.ubicacion_id,
             entrada: entradaAbierta.fecha_hora_dispositivo,
             salida: null,
             horas: null,
@@ -72,6 +75,7 @@ export function useTurnosEmparejados(filtros: Filtros) {
             empleadaId: entradaAbierta.empleada_id,
             empleadaNombre: entradaAbierta.empleadas?.nombre_completo ?? 'Desconocida',
             ubicacionNombre: entradaAbierta.ubicaciones_portales?.nombre ?? 'Edificio',
+            ubicacionId: entradaAbierta.ubicacion_id,
             entrada: entradaAbierta.fecha_hora_dispositivo,
             salida: f.fecha_hora_dispositivo,
             horas: Math.round(horas * 100) / 100,
@@ -87,6 +91,7 @@ export function useTurnosEmparejados(filtros: Filtros) {
         empleadaId: entradaAbierta.empleada_id,
         empleadaNombre: entradaAbierta.empleadas?.nombre_completo ?? 'Desconocida',
         ubicacionNombre: entradaAbierta.ubicaciones_portales?.nombre ?? 'Edificio',
+        ubicacionId: entradaAbierta.ubicacion_id,
         entrada: entradaAbierta.fecha_hora_dispositivo,
         salida: null,
         horas: null,
