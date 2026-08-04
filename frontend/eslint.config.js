@@ -19,4 +19,15 @@ export default defineConfig([
       globals: globals.browser,
     },
   },
+  {
+    // Patrón de fetch en useEffect con estado de carga manual.
+    // react-hooks v6 lo marca por diseño: traza todo setState alcanzable
+    // desde el efecto, incluidos los posteriores al await, así que no hay
+    // forma de satisfacer la regla sin abandonar el patrón.
+    // Pendiente de migrar a TanStack Query, que lo elimina de raíz.
+    files: ['src/hooks/**/*.{ts,tsx}', 'src/components/DireccionBuscador.tsx'],
+    rules: {
+      'react-hooks/set-state-in-effect': 'off',
+    },
+  },
 ])
