@@ -1,29 +1,6 @@
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useState,
-  useCallback,
-  type ReactNode,
-} from 'react'
+import { useEffect, useState, useCallback, type ReactNode } from 'react'
 import { supabase } from '../lib/supabaseClient'
-
-export type Rol = 'empleada' | 'supervisor' | 'gerencia'
-
-interface PerfilAuth {
-  id: string
-  nombreCompleto: string
-  rol: Rol
-}
-
-interface AuthContextValue {
-  perfil: PerfilAuth | null
-  cargando: boolean
-  iniciarSesion: (email: string, password: string) => Promise<Error | null>
-  cerrarSesion: () => Promise<void>
-}
-
-const AuthContext = createContext<AuthContextValue | undefined>(undefined)
+import { AuthContext, type PerfilAuth } from './useAuth'
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [perfil, setPerfil] = useState<PerfilAuth | null>(null)
@@ -42,7 +19,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     if (!data.activo) {
-      // Cuenta desactivada: la echamos de verdad, no solo la ocultamos.
       await supabase.auth.signOut()
       setPerfil(null)
       return
@@ -93,12 +69,4 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       {children}
     </AuthContext.Provider>
   )
-}
-
-export function useAuth() {
-  const context = useContext(AuthContext)
-  if (!context) {
-    throw new Error('useAuth debe usarse dentro de un AuthProvider')
-  }
-  return context
 }

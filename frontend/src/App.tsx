@@ -1,5 +1,5 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
-import { AuthProvider } from './hooks/useAuth'
+import { AuthProvider } from './hooks/AuthProvider'
 import { Login } from './pages/Login'
 import { ProtectedRoute } from './routes/ProtectedRoute'
 import { AdminLayout } from './layout/AdminLayout'
