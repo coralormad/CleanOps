@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { FondoAurora } from '../components/FondoAurora'
 import { useAuth } from '../hooks/useAuth'
 
 export function Login() {
@@ -32,16 +33,17 @@ export function Login() {
 
   return (
     <div className="min-h-screen flex items-center justify-center px-4">
-      <div className="w-full max-w-sm">
+      <FondoAurora />
+      <div className="w-full max-w-sm entrar">
         <div className="flex flex-col items-center mb-8">
-          <div className="w-14 h-14 rounded-2xl bg-primary flex items-center justify-center mb-4">
+          <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-primary to-accent shadow-xl shadow-accent/30 flex items-center justify-center mb-4">
             <span className="font-display font-extrabold text-white text-2xl">V</span>
           </div>
           <h1 className="font-display font-bold text-xl text-ink">Vite Servicios</h1>
           <p className="text-sm text-muted">Fichaje y evidencia</p>
         </div>
 
-        <form onSubmit={handleSubmit} className="bg-white rounded-2xl shadow-sm border border-black/5 p-6 space-y-4">
+        <form onSubmit={handleSubmit} className="glass rounded-3xl p-6 space-y-4">
           <input
             type="email"
             placeholder="Correo corporativo"
@@ -61,7 +63,7 @@ export function Login() {
           {error && <p className="text-danger text-sm">{error}</p>}
           <button
             type="submit"
-            className="w-full bg-primary hover:bg-primary-dark transition-colors text-white font-medium rounded-lg px-3 py-2.5"
+            className="w-full bg-gradient-to-r from-primary to-accent hover:brightness-110 shadow-lg shadow-accent/30 transition text-white font-medium rounded-xl px-3 py-2.5"
           >
             Entrar
           </button>
