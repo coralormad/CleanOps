@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react'
-import { LayoutDashboard, Users, Clock, CalendarClock, FileBarChart, Settings } from 'lucide-react'
+import { LayoutDashboard, Users, Clock, CalendarClock, FileBarChart, Settings, Radio } from 'lucide-react'
 
 export interface AdminNavItem {
   to: string
@@ -9,6 +9,7 @@ export interface AdminNavItem {
 
 export const ADMIN_NAV_ITEMS: AdminNavItem[] = [
   { to: '/admin/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { to: '/admin/en-vivo', label: 'En vivo', icon: Radio },
   { to: '/admin/empleadas', label: 'Empleadas', icon: Users },
   { to: '/admin/fichajes', label: 'Control de Fichajes', icon: Clock },
   { to: '/admin/solicitudes', label: 'Solicitudes', icon: CalendarClock },
