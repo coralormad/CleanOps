@@ -18,9 +18,9 @@ export function EmployeeSidebar() {
 
       {mobileOpen && <div className="lg:hidden fixed inset-0 bg-black/40 z-40" onClick={cerrarMovil} aria-hidden="true" />}
 
-      <aside className={`fixed inset-y-0 left-0 z-50 w-64 bg-white border-r border-black/5 flex flex-col transition-transform duration-200 lg:translate-x-0 lg:static lg:z-auto ${mobileOpen ? 'translate-x-0' : '-translate-x-full'}`}>
+      <aside className={`fixed inset-y-0 left-0 z-50 w-64 bg-white/45 backdrop-blur-2xl border-r border-white/60 shadow-[8px_0_32px_rgb(30_75_95/0.08)] flex flex-col transition-transform duration-200 lg:translate-x-0 lg:static lg:z-auto ${mobileOpen ? 'translate-x-0' : '-translate-x-full'}`}>
         <div className="flex items-center gap-2 h-16 px-4 border-b border-black/5">
-          <div className="w-9 h-9 rounded-lg bg-primary flex items-center justify-center shrink-0">
+          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-primary to-accent shadow-md flex items-center justify-center shrink-0">
             <span className="font-display font-extrabold text-white text-sm">V</span>
           </div>
           <span className="font-display font-bold text-ink text-sm">Vite Servicios</span>
@@ -28,7 +28,7 @@ export function EmployeeSidebar() {
 
         <nav className="flex-1 overflow-y-auto py-4 px-3 space-y-1">
           {EMPLOYEE_NAV_ITEMS.map(({ to, label, icon: Icon }) => (
-            <NavLink key={to} to={to} onClick={cerrarMovil} className={({ isActive }) => `flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${isActive ? 'bg-primary text-white' : 'text-ink hover:bg-black/5'}`}>
+            <NavLink key={to} to={to} onClick={cerrarMovil} className={({ isActive }) => `flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${isActive ? 'bg-gradient-to-r from-primary to-accent text-white shadow-lg shadow-accent/30' : 'text-ink hover:bg-white/60'}`}>
               <Icon size={18} className="shrink-0" />
               <span>{label}</span>
             </NavLink>

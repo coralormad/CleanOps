@@ -1,0 +1,18 @@
+{
+  "titulo": "CleanOps · equipo de agentes",
+  "puerto": 4545,
+  "repos": [
+    { "id": "front", "nombre": "frontend", "ruta": "../frontend", "github": "coralormad/cleanops" },
+    { "id": "supa", "nombre": "supabase", "ruta": "../supabase", "github": "coralormad/cleanops" }
+  ],
+  "orden": ["orquestador", "analista", "back", "front", "qa", "seguridad", "revisor"],
+  "agentes": {
+    "orquestador": { "nombre": "Orquestador", "rol": "Recibe la orden y reparte", "color": "#5CE1E6" },
+    "analista": { "nombre": "Analista", "rol": "Lee el código y hace el plan", "color": "#FFD166" },
+    "back": { "nombre": "Back", "rol": "Supabase: Edge Functions y RPC", "color": "#FF9B54" },
+    "front": { "nombre": "Front", "rol": "React: hooks y páginas", "color": "#C792EA" },
+    "qa": { "nombre": "QA", "rol": "Typecheck, lint y build", "color": "#9FE2A8" },
+    "seguridad": { "nombre": "Seguridad", "rol": "RLS, roles y secretos", "color": "#FF8A95" },
+    "revisor": { "nombre": "Revisor", "rol": "Veredicto final y PR", "color": "#E6EEF5" }
+  }
+}

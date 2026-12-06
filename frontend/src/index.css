@@ -3,7 +3,9 @@
 @theme {
   --color-primary: #1E4B5F;
   --color-primary-dark: #163947;
-  --color-surface: #F7F6F4;
+  --color-surface: #E9F0F5;
+  --color-accent: #2BB5C4;
+  --color-violet: #7C6BF0;
   --color-ink: #1A2226;
   --color-muted: #6B7680;
   --color-success: #4A7C59;
@@ -23,6 +25,88 @@ body {
   color: var(--color-ink);
 }
 
+/* ---------- Fondo aurora ---------- */
+.aurora {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  background: linear-gradient(135deg, #d9f0f1 0%, #e6e4fb 55%, #fbeedd 100%);
+}
+.aurora span {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(90px);
+  opacity: 0.75;
+  animation: flotar 20s ease-in-out infinite alternate;
+}
+.aurora span:nth-child(1) { width: 44vmax; height: 44vmax; top: -12vmax; left: -8vmax; background: #2BB5C4; }
+.aurora span:nth-child(2) { width: 38vmax; height: 38vmax; top: 20vmax; right: -10vmax; background: #7C6BF0; animation-duration: 26s; animation-delay: -6s; }
+.aurora span:nth-child(3) { width: 32vmax; height: 32vmax; bottom: -12vmax; left: 25vw; background: #F6B26B; opacity: 0.55; animation-duration: 23s; animation-delay: -12s; }
+
+@keyframes flotar {
+  from { transform: translate3d(0, 0, 0) scale(1); }
+  to { transform: translate3d(6vmax, 5vmax, 0) scale(1.18); }
+}
+
+/* ---------- Glass ---------- */
+.glass,
+.bg-white {
+  background-color: rgb(255 255 255 / 0.55);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  backdrop-filter: blur(18px) saturate(160%);
+}
+.glass {
+  border: 1px solid rgb(255 255 255 / 0.7);
+  box-shadow: 0 8px 32px rgb(30 75 95 / 0.12), inset 0 1px 0 rgb(255 255 255 / 0.8);
+}
+.glass-oscuro {
+  background: linear-gradient(135deg, rgb(30 75 95 / 0.82), rgb(22 57 71 / 0.72));
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  backdrop-filter: blur(18px) saturate(160%);
+  border: 1px solid rgb(255 255 255 / 0.25);
+  box-shadow: 0 12px 40px rgb(22 57 71 / 0.35), inset 0 1px 0 rgb(255 255 255 / 0.25);
+}
+
+/* Foco de luz que sigue al cursor (--x / --y los fija el componente) */
+.luz {
+  position: relative;
+  overflow: hidden;
+}
+.luz::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s;
+  background: radial-gradient(260px circle at var(--x, 50%) var(--y, 50%), rgb(255 255 255 / 0.7), transparent 70%);
+}
+.luz:hover::after { opacity: 1; }
+
+.punto-vivo {
+  position: relative;
+}
+.punto-vivo::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: inherit;
+  animation: latido 1.8s ease-out infinite;
+}
+@keyframes latido {
+  from { transform: scale(1); opacity: 0.7; }
+  to { transform: scale(3); opacity: 0; }
+}
+
+.texto-degradado {
+  background: linear-gradient(90deg, #1E4B5F, #2BB5C4 60%, #7C6BF0);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
 @keyframes fadeInUp {
   from {
     opacity: 0;
@@ -36,4 +120,18 @@ body {
 
 .animate-fade-in-up {
   animation: fadeInUp 0.35s ease-out both;
+}
+
+@keyframes entrar {
+  from { opacity: 0; transform: translateY(18px) scale(0.97); filter: blur(6px); }
+  to { opacity: 1; transform: none; filter: blur(0); }
+}
+.entrar {
+  animation: entrar 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(var(--i, 0) * 90ms);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aurora span, .punto-vivo::before { animation: none; }
+  .entrar, .animate-fade-in-up { animation: none; }
 }
