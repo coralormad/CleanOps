@@ -1,11 +1,15 @@
-import { useState, type FormEvent } from 'react'
-import { UserPlus, Ban, CheckCircle2, XCircle, Clock } from 'lucide-react'
+import { lazy, Suspense, useState, type FormEvent } from 'react'
+import { UserPlus, Ban, CheckCircle2, XCircle, Clock, RefreshCw, MapPin } from 'lucide-react'
 import { useEmpleadas } from '../../hooks/useEmpleadas'
 import { useAsistenciaHoy } from '../../hooks/useAsistenciaHoy'
+import { useMapaEmpleadas } from '../../hooks/useMapaEmpleadas'
+import { useUbicaciones } from '../../hooks/useUbicaciones'
 import { Skeleton } from '../../components/Skeleton'
 import { Alert } from '../../components/Alert'
 
-type Tab = 'asistencia' | 'plantilla' | 'nueva'
+const MapaEmpleadas = lazy(() => import('../../components/MapaEmpleadas'))
+
+type Tab = 'asistencia' | 'mapa' | 'plantilla' | 'nueva'
 
 function badgeRol(rol: string) {
   if (rol === 'gerencia') return 'bg-primary/10 text-primary'
@@ -57,6 +61,56 @@ function TabAsistenciaHoy() {
       {!cargando && asistencia.length === 0 && (
         <p className="text-sm text-muted p-5">No hay turnos asignados para hoy.</p>
       )}
+    </div>
+  )
+}
+
+function TabMapa() {
+  const { posiciones, cargando, error, recargar } = useMapaEmpleadas()
+  const { ubicaciones } = useUbicaciones()
+  const [seleccionada, setSeleccionada] = useState<string | null>(null)
+
+  return (
+    <div className="grid gap-4 lg:grid-cols-[320px_1fr]">
+      <div className="bg-white border border-black/5 rounded-2xl shadow-sm divide-y divide-black/5 max-h-[70vh] overflow-y-auto order-2 lg:order-1">
+        <div className="flex items-center justify-between px-5 py-3">
+          <p className="text-xs text-muted">Ultima posicion de hoy</p>
+          <button onClick={recargar} className="text-muted hover:text-ink transition-colors" aria-label="Actualizar">
+            <RefreshCw size={14} className={cargando ? 'animate-spin' : ''} />
+          </button>
+        </div>
+        {cargando && posiciones.length === 0 && (
+          <div className="p-5 space-y-3">
+            {[1, 2, 3].map((i) => <Skeleton key={i} className="h-4 w-full" />)}
+          </div>
+        )}
+        {error && <p className="text-sm text-danger p-5">{error}</p>}
+        {!cargando && !error && posiciones.length === 0 && (
+          <p className="text-sm text-muted p-5">Nadie ha fichado con GPS hoy.</p>
+        )}
+        {posiciones.map((p) => (
+          <button
+            key={p.empleadaId}
+            onClick={() => setSeleccionada(p.empleadaId)}
+            className={`w-full text-left px-5 py-3 flex items-center gap-3 transition-colors hover:bg-black/[0.02] ${seleccionada === p.empleadaId ? 'bg-primary/5' : ''}`}
+          >
+            <MapPin size={16} className={p.dentroDelRadio === false ? 'text-danger' : 'text-success'} />
+            <span className="min-w-0">
+              <span className="block text-sm font-medium text-ink truncate">{p.nombreCompleto}</span>
+              <span className="block text-xs text-muted truncate">
+                {p.tipo === 'entrada' ? 'Entrada' : 'Salida'} {new Date(p.hora).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}
+                {p.ubicacionNombre ? ' · ' + p.ubicacionNombre : ''}
+              </span>
+            </span>
+          </button>
+        ))}
+      </div>
+
+      <div className="h-[70vh] min-h-[320px] rounded-2xl overflow-hidden border border-black/5 shadow-sm order-1 lg:order-2">
+        <Suspense fallback={<Skeleton className="h-full w-full" />}>
+          <MapaEmpleadas posiciones={posiciones} ubicaciones={ubicaciones} seleccionada={seleccionada} />
+        </Suspense>
+      </div>
     </div>
   )
 }
@@ -172,6 +226,9 @@ export function EmpleadasPage() {
         <button onClick={() => setTab('asistencia')} className={`px-4 py-2.5 text-sm font-medium border-b-2 transition-colors ${tab === 'asistencia' ? 'border-primary text-primary' : 'border-transparent text-muted'}`}>
           Asistencia de hoy
         </button>
+        <button onClick={() => setTab('mapa')} className={`px-4 py-2.5 text-sm font-medium border-b-2 transition-colors ${tab === 'mapa' ? 'border-primary text-primary' : 'border-transparent text-muted'}`}>
+          Mapa
+        </button>
         <button onClick={() => setTab('plantilla')} className={`px-4 py-2.5 text-sm font-medium border-b-2 transition-colors ${tab === 'plantilla' ? 'border-primary text-primary' : 'border-transparent text-muted'}`}>
           Plantilla completa
         </button>
@@ -181,6 +238,7 @@ export function EmpleadasPage() {
       </div>
 
       {tab === 'asistencia' && <TabAsistenciaHoy />}
+      {tab === 'mapa' && <TabMapa />}
       {tab === 'plantilla' && <TabPlantilla />}
       {tab === 'nueva' && <TabNuevaEmpleada />}
     </div>
