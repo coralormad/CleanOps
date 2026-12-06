@@ -4,6 +4,7 @@ import { Login } from './pages/Login'
 import { ProtectedRoute } from './routes/ProtectedRoute'
 import { AdminLayout } from './layout/AdminLayout'
 import { DashboardPage } from './pages/admin/DashboardPage'
+import { EnVivoPage } from './pages/admin/EnVivoPage'
 import { EmpleadasPage } from './pages/admin/EmpleadasPage'
 import { FichajesPage } from './pages/admin/FichajesPage'
 import { SolicitudesPage } from './pages/admin/SolicitudesPage'
@@ -47,6 +48,7 @@ export default function App() {
           >
             <Route index element={<Navigate to="dashboard" replace />} />
             <Route path="dashboard" element={<DashboardPage />} />
+            <Route path="en-vivo" element={<EnVivoPage />} />
             <Route path="empleadas" element={<EmpleadasPage />} />
             <Route path="fichajes" element={<FichajesPage />} />
             <Route path="solicitudes" element={<SolicitudesPage />} />
