@@ -1,11 +1,12 @@
 import { useState, type FormEvent } from 'react'
-import { Settings, MapPin, Copy, Check, Trash2, Clock } from 'lucide-react'
+import { Settings, MapPin, Copy, Check, Trash2, Clock, Package } from 'lucide-react'
 import { useUbicaciones, type Ubicacion } from '../../hooks/useUbicaciones'
 import { useTurnos } from '../../hooks/useTurnos'
 import { useEmpleadas } from '../../hooks/useEmpleadas'
 import { DireccionBuscador } from '../../components/DireccionBuscador'
 import { Skeleton } from '../../components/Skeleton'
 import { Alert } from '../../components/Alert'
+import { ProductosEdificioModal } from '../../components/ProductosEdificioModal'
 import SelectorDias from '../../components/SelectorDias'
 
 type Tab = 'ubicaciones' | 'turnos'
@@ -78,6 +79,7 @@ function FormNuevaUbicacion({ crear, guardando, onCreada }: FormUbicacionProps) 
 
 function FilaUbicacion({ ubicacion, indice }: { ubicacion: Ubicacion; indice: number }) {
   const [copiado, setCopiado] = useState(false)
+  const [verProductos, setVerProductos] = useState(false)
 
   const copiar = async () => {
     await navigator.clipboard.writeText(ubicacion.codigo_qr)
@@ -91,6 +93,10 @@ function FilaUbicacion({ ubicacion, indice }: { ubicacion: Ubicacion; indice: nu
         <p className="text-sm font-medium text-ink truncate">{ubicacion.nombre}</p>
         <p className="text-xs text-muted truncate">{ubicacion.direccion || 'Sin direccion'} - radio {ubicacion.radio_geofence_metros}m</p>
       </div>
+      <button onClick={() => setVerProductos(true)} className="shrink-0 flex items-center gap-1.5 text-xs bg-black/5 hover:bg-black/10 transition-all hover:scale-[1.03] rounded-lg px-3 py-1.5">
+        <Package size={13} /> Productos
+      </button>
+      {verProductos && <ProductosEdificioModal ubicacionId={ubicacion.id} nombreEdificio={ubicacion.nombre} onCerrar={() => setVerProductos(false)} />}
       <button onClick={copiar} className="shrink-0 flex items-center gap-1.5 text-xs bg-black/5 hover:bg-black/10 transition-all hover:scale-[1.03] rounded-lg px-3 py-1.5 font-mono">
         {copiado ? <Check size={13} className="text-success" /> : <Copy size={13} />}
         {ubicacion.codigo_qr}

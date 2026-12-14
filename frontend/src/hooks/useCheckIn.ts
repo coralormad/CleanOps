@@ -1,7 +1,11 @@
 import { useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { haversineDistanceMeters, getCurrentPositionSafe } from '../lib/geoValidation'
-import { encolarFichaje, obtenerFichajesPendientes, eliminarFichajePendiente } from '../lib/offlineQueue'
+import {
+  encolarFichaje, obtenerFichajesPendientes, eliminarFichajePendiente,
+  encolarCuestionario, obtenerCuestionariosPendientes, eliminarCuestionarioPendiente,
+  type RespuestaCuestionario, type CuestionarioPendiente,
+} from '../lib/offlineQueue'
 import { notificarStaff } from '../lib/notificaciones'
 
 interface ResultadoFichaje {
@@ -21,6 +25,21 @@ async function subirFotoStorage(empleadaId: string, blob: Blob, nombreOriginal: 
   return data.publicUrl
 }
 
+async function insertarCuestionario(c: Omit<CuestionarioPendiente, 'id'>): Promise<boolean> {
+  const { data: cab, error } = await supabase
+    .from('cuestionarios_turno')
+    .upsert({ fichaje_id: c.fichajeId, empleada_id: c.empleadaId, ubicacion_id: c.ubicacionId }, { onConflict: 'fichaje_id' })
+    .select('id')
+    .single()
+  if (error || !cab) return false
+
+  const { error: errorItems } = await supabase.from('cuestionario_items').upsert(
+    c.respuestas.map((r) => ({ cuestionario_id: cab.id, producto_id: r.productoId, usado: r.usado, cantidad_aprox: r.usado ? r.cantidadAprox : null })),
+    { onConflict: 'cuestionario_id,producto_id' },
+  )
+  return !errorItems
+}
+
 async function insertarFichajeRemoto(params: {
   empleadaId: string
   nombreEmpleada?: string
@@ -29,6 +48,7 @@ async function insertarFichajeRemoto(params: {
   fechaHoraDispositivo: string
   fotoBlob?: Blob | null
   fotoNombre?: string | null
+  cuestionario?: RespuestaCuestionario[]
 }): Promise<ResultadoFichaje> {
   const { data: ubicacion, error: errorUbicacion } = await supabase
     .from('ubicaciones_portales')
@@ -79,9 +99,20 @@ async function insertarFichajeRemoto(params: {
     if (params.tipo === 'salida') datosFichaje.foto_despues_url = fotoUrl
   }
 
-  const { error: errorInsert } = await supabase.from('fichajes').insert(datosFichaje)
-  if (errorInsert) {
-    return { ok: false, mensaje: 'Error al guardar el fichaje: ' + errorInsert.message }
+  const { data: fichajeCreado, error: errorInsert } = await supabase.from('fichajes').insert(datosFichaje).select('id').single()
+  if (errorInsert || !fichajeCreado) {
+    return { ok: false, mensaje: 'Error al guardar el fichaje: ' + (errorInsert?.message ?? 'sin respuesta') }
+  }
+
+  // El cuestionario va vinculado al fichaje de salida; si falla, se reintenta sin duplicar el fichaje
+  let avisoCuestionario = ''
+  if (params.tipo === 'salida' && params.cuestionario && params.cuestionario.length > 0) {
+    const datosCuestionario = { fichajeId: fichajeCreado.id as string, empleadaId: params.empleadaId, ubicacionId: ubicacion.id as string, respuestas: params.cuestionario }
+    const guardado = await insertarCuestionario(datosCuestionario).catch(() => false)
+    if (!guardado) {
+      await encolarCuestionario({ id: crypto.randomUUID(), ...datosCuestionario })
+      avisoCuestionario = ' (cuestionario guardado en el dispositivo, se enviara automaticamente)'
+    }
   }
 
   if (dentroDelRadio === false) {
@@ -92,8 +123,8 @@ async function insertarFichajeRemoto(params: {
   return {
     ok: true,
     mensaje: dentroDelRadio === false
-      ? 'Fichaje de ' + params.tipo + ' registrado en ' + ubicacion.nombre + ' (fuera del radio esperado, quedara marcado para revision)'
-      : 'Fichaje de ' + params.tipo + ' registrado en ' + ubicacion.nombre,
+      ? 'Fichaje de ' + params.tipo + ' registrado en ' + ubicacion.nombre + ' (fuera del radio esperado, quedara marcado para revision)' + avisoCuestionario
+      : 'Fichaje de ' + params.tipo + ' registrado en ' + ubicacion.nombre + avisoCuestionario,
   }
 }
 
@@ -106,7 +137,7 @@ export function useCheckIn(empleadaId: string | undefined, nombreEmpleada?: stri
     setPendientes(items.length)
   }
 
-  const registrarFichaje = async (codigoQr: string, tipo: 'entrada' | 'salida', foto?: File | null): Promise<ResultadoFichaje> => {
+  const registrarFichaje = async (codigoQr: string, tipo: 'entrada' | 'salida', foto?: File | null, cuestionario?: RespuestaCuestionario[]): Promise<ResultadoFichaje> => {
     if (!empleadaId) return { ok: false, mensaje: 'No hay sesion activa' }
 
     setProcesando(true)
@@ -122,6 +153,7 @@ export function useCheckIn(empleadaId: string | undefined, nombreEmpleada?: stri
           fotoBlob: foto ?? null,
           fotoNombre: foto?.name ?? null,
           fechaHoraDispositivo,
+          cuestionario,
         })
         await actualizarContadorPendientes()
         return { ok: true, mensaje: 'Sin conexion: fichaje guardado en el dispositivo, se enviara automaticamente al recuperar senal' }
@@ -136,6 +168,7 @@ export function useCheckIn(empleadaId: string | undefined, nombreEmpleada?: stri
           fechaHoraDispositivo,
           fotoBlob: foto ?? null,
           fotoNombre: foto?.name ?? null,
+          cuestionario,
         })
       } catch {
         await encolarFichaje({
@@ -146,6 +179,7 @@ export function useCheckIn(empleadaId: string | undefined, nombreEmpleada?: stri
           fotoBlob: foto ?? null,
           fotoNombre: foto?.name ?? null,
           fechaHoraDispositivo,
+          cuestionario,
         })
         await actualizarContadorPendientes()
         return { ok: true, mensaje: 'No se pudo conectar: fichaje guardado en el dispositivo, se reintentara automaticamente' }
@@ -166,10 +200,14 @@ export function useCheckIn(empleadaId: string | undefined, nombreEmpleada?: stri
         fechaHoraDispositivo: item.fechaHoraDispositivo,
         fotoBlob: item.fotoBlob,
         fotoNombre: item.fotoNombre,
+        cuestionario: item.cuestionario,
       })
       if (resultado.ok) {
         await eliminarFichajePendiente(item.id)
       }
+    }
+    for (const c of await obtenerCuestionariosPendientes()) {
+      if (await insertarCuestionario(c)) await eliminarCuestionarioPendiente(c.id)
     }
     await actualizarContadorPendientes()
   }
