@@ -3,6 +3,7 @@ import { Building2, Clock, Navigation, ScanLine, FlaskConical } from 'lucide-rea
 import { useAuth } from '../../hooks/useAuth'
 import { useAdminFichajes } from '../../hooks/useAdminFichajes'
 import { Skeleton } from '../../components/Skeleton'
+import { TabReposicionFichajes } from './FichajesReposicion'
 
 type Filtro = 'todos' | 'pendiente' | 'aprobado' | 'rechazado'
 
@@ -24,7 +25,7 @@ function Pill({ etiqueta, valor, activo, color, onClick }: { etiqueta: string; v
   )
 }
 
-export function FichajesPage() {
+function TabFichajes() {
   const { perfil } = useAuth()
   const { fichajes, cargando, revisar } = useAdminFichajes(perfil?.id)
   const [filtro, setFiltro] = useState<Filtro>('todos')
@@ -147,6 +148,23 @@ export function FichajesPage() {
           {filtro === 'todos' ? 'No hay fichajes todavia.' : `No hay fichajes con estado "${filtro}".`}
         </p>
       )}
+    </div>
+  )
+}
+export function FichajesPage() {
+  const [tab, setTab] = useState<'fichajes' | 'reposicion'>('fichajes')
+
+  return (
+    <div className="space-y-4">
+      <div className="flex gap-2 border-b border-black/5">
+        {([['fichajes', 'Fichajes'], ['reposicion', 'Reposición']] as const).map(([id, etiqueta]) => (
+          <button key={id} onClick={() => setTab(id)} className={`px-4 py-2.5 text-sm font-medium border-b-2 transition-colors ${tab === id ? 'border-primary text-primary' : 'border-transparent text-muted'}`}>
+            {etiqueta}
+          </button>
+        ))}
+      </div>
+      {tab === 'fichajes' && <TabFichajes />}
+      {tab === 'reposicion' && <TabReposicionFichajes />}
     </div>
   )
 }
