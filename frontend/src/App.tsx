@@ -8,6 +8,7 @@ import { EmpleadasPage } from './pages/admin/EmpleadasPage'
 import { FichajesPage } from './pages/admin/FichajesPage'
 import { SolicitudesPage } from './pages/admin/SolicitudesPage'
 import { InformesPage } from './pages/admin/InformesPage'
+import { ReposicionPage } from './pages/admin/ReposicionPage'
 import { ConfiguracionPage } from './pages/admin/ConfiguracionPage'
 import { EmployeeLayout } from './layout/EmployeeLayout'
 import { FicharPage } from './pages/employee/FicharPage'
@@ -51,6 +52,7 @@ export default function App() {
             <Route path="fichajes" element={<FichajesPage />} />
             <Route path="solicitudes" element={<SolicitudesPage />} />
             <Route path="informes" element={<InformesPage />} />
+            <Route path="reposicion" element={<ReposicionPage />} />
             <Route path="configuracion" element={<ConfiguracionPage />} />
           </Route>
 
