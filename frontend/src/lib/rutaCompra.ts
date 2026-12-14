@@ -100,6 +100,7 @@ export interface PlanCompra {
   distanciaMetros: number
   costeViaje: number
   costeTotal: number
+  ahorroPorReparto: number
 }
 
 export interface ResultadoOptimizacion {
@@ -136,12 +137,15 @@ interface Contexto {
 }
 
 // Asigna cada producto al proveedor más barato entre los disponibles y calcula precio, envío y desplazamiento.
-function construirPlan(ctx: Contexto, disponibles: Set<string>): PlanCompra | null {
+// Si se indica `asignacion`, esos productos se compran obligatoriamente en el proveedor señalado.
+function construirPlan(ctx: Contexto, disponibles: Set<string>, asignacion?: Map<string, string>): PlanCompra | null {
   const lineas: LineaCompra[] = []
   for (const productoId of ctx.productoIds) {
     let mejor: OfertaProducto | null = null
+    const forzado = asignacion?.get(productoId)
     for (const o of ctx.ofertas) {
-      if (o.productoId !== productoId || !disponibles.has(o.proveedorId)) continue
+      if (o.productoId !== productoId) continue
+      if (forzado ? o.proveedorId !== forzado : !disponibles.has(o.proveedorId)) continue
       if (!mejor || o.precio < mejor.precio) mejor = o
     }
     if (!mejor) return null
@@ -176,6 +180,7 @@ function construirPlan(ctx: Contexto, disponibles: Set<string>): PlanCompra | nu
   return {
     lineas, paradas, pedidosOnline, precioTotal, envioTotal, distanciaMetros, costeViaje,
     costeTotal: precioTotal + envioTotal + costeViaje,
+    ahorroPorReparto: 0,
   }
 }
 
@@ -189,6 +194,49 @@ function mejorPlan(ctx: Contexto, pool: string[]): PlanCompra | null {
     if (plan && (!mejor || plan.costeTotal < mejor.costeTotal - 1e-9)) mejor = plan
   }
   return mejor
+}
+
+// Intenta repartir la compra para que un pedido online alcance el envío gratis:
+// mueve a ese proveedor los productos que menos encarecen la compra y se queda con el cambio solo si baja el coste total.
+function completarEnvioGratis(ctx: Contexto, inicial: PlanCompra | null): PlanCompra | null {
+  if (!inicial) return null
+  let actual = inicial
+
+  for (let ronda = 0; ronda < 3; ronda++) {
+    let mejorado: PlanCompra | null = null
+
+    for (const pedido of actual.pedidosOnline) {
+      if (pedido.envio <= 0 || pedido.faltaParaEnvioGratis == null) continue
+      const umbral = ctx.online.get(pedido.proveedorId)?.envioGratisDesde
+      if (umbral == null) continue
+
+      const asignacion = new Map(actual.lineas.map((l) => [l.productoId, l.proveedorId]))
+      const precioActual = new Map(actual.lineas.map((l) => [l.productoId, l.precio]))
+      const candidatos = ctx.ofertas
+        .filter((o) => o.proveedorId === pedido.proveedorId && precioActual.has(o.productoId) && asignacion.get(o.productoId) !== pedido.proveedorId)
+        .map((o) => ({ ...o, sobrecoste: o.precio - (precioActual.get(o.productoId) ?? o.precio) }))
+        .sort((a, b) => a.sobrecoste / a.precio - b.sobrecoste / b.precio)
+
+      let subtotal = pedido.subtotal
+      for (const c of candidatos) {
+        if (subtotal >= umbral) break
+        asignacion.set(c.productoId, pedido.proveedorId)
+        subtotal += c.precio
+      }
+      if (subtotal < umbral) continue
+
+      const plan = construirPlan(ctx, new Set(asignacion.values()), asignacion)
+      if (plan && plan.costeTotal < actual.costeTotal - 1e-9 && (!mejorado || plan.costeTotal < mejorado.costeTotal)) {
+        mejorado = plan
+      }
+    }
+
+    if (!mejorado) break
+    actual = mejorado
+  }
+
+  if (actual === inicial) return inicial
+  return { ...actual, ahorroPorReparto: inicial.costeTotal - actual.costeTotal }
 }
 
 // Decide dónde comprar cada producto minimizando precio + envíos online + coste por km × distancia.
@@ -236,10 +284,10 @@ export function optimizarCompra(
   const ctx: Contexto = { origen, productoIds: conPrecio, ofertas: ofertasValidas, puntos, online, costePorKm }
 
   return {
-    optimo: mejorPlan(ctx, [...tiendas, ...onlineIds]),
+    optimo: completarEnvioGratis(ctx, mejorPlan(ctx, [...tiendas, ...onlineIds])),
     masBarato: construirPlan(ctx, new Set([...tiendas, ...onlineIds])),
     soloPresencial: mejorPlan(ctx, tiendas),
-    soloOnline: mejorPlan(ctx, onlineIds),
+    soloOnline: completarEnvioGratis(ctx, mejorPlan(ctx, onlineIds)),
     sinPrecio,
     truncado,
   }

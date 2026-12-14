@@ -308,6 +308,11 @@ export function TabRuta() {
             ? <Alert type="success">No hace falta ir: se puede pedir todo online{plan.pedidosOnline.length > 0 ? ' (' + plan.pedidosOnline.map((o) => nombreProveedor(o.proveedorId)?.nombre).join(', ') + ')' : ''}.</Alert>
             : <Alert type="info">Hay que ir a {plan.paradas.length} tienda{plan.paradas.length > 1 ? 's' : ''}{plan.pedidosOnline.length > 0 ? ' y pedir online el resto' : ''}.</Alert>
         )}
+        {plan && plan.ahorroPorReparto > 0.005 && (
+          <Alert type="success">
+            Compra repartida para alcanzar el envío gratis: ahorras {euros(plan.ahorroPorReparto)} frente a comprar cada producto en su proveedor más barato.
+          </Alert>
+        )}
         {plan && plan.pedidosOnline.filter((o) => o.faltaParaEnvioGratis != null && o.faltaParaEnvioGratis <= 15).map((o) => (
           <Alert key={o.proveedorId} type="warning">
             Te faltan {euros(o.faltaParaEnvioGratis as number)} en {nombreProveedor(o.proveedorId)?.nombre} para envío gratis.
