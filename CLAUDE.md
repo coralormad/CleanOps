@@ -44,7 +44,7 @@ The frontend needs `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in `frontend
 - `/` (`EmployeeLayout`) — role `empleada`: fichar, horario, historial, justificantes, reposicion.
 - `/admin` (`AdminLayout`) — roles `supervisor`/`gerencia`: dashboard, empleadas, fichajes, solicitudes, reposicion, precios, informes, configuracion.
 
-`ProtectedRoute` redirects unauthenticated users to `/login` and redirects users with the wrong role to their own home (`/` or `/admin/dashboard`) rather than showing a 403. Nav item lists live in `src/config/adminNav.ts` / `employeeNav.ts` and drive the sidebars — add new admin/employee pages there as well as in `App.tsx`.
+`ProtectedRoute` redirects unauthenticated users to `/login` and redirects users with the wrong role to their own home (`/` or `/admin/dashboard`) rather than showing a 403. When it sends someone to `/login` it passes the requested path in router state (`desde`), and `Login.tsx` returns there after signing in (only internal paths; anything else falls back to `/`), so deep links such as notification links survive the login. Nav item lists live in `src/config/adminNav.ts` / `employeeNav.ts` and drive the sidebars — add new admin/employee pages there as well as in `App.tsx`.
 
 ### Data access: no ORM, one hook per feature
 

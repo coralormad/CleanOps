@@ -1,4 +1,4 @@
-import { Navigate } from 'react-router-dom'
+import { Navigate, useLocation } from 'react-router-dom'
 import type { ReactNode } from 'react'
 import { useAuth, type Rol } from '../hooks/useAuth'
 
@@ -9,9 +9,11 @@ interface Props {
 
 export function ProtectedRoute({ children, rolesPermitidos }: Props) {
   const { perfil, cargando } = useAuth()
+  const location = useLocation()
 
   if (cargando) return <p className="text-center mt-20">Cargando...</p>
-  if (!perfil) return <Navigate to="/login" replace />
+  // Se recuerda la ruta pedida para volver a ella tras iniciar sesión (p. ej. el enlace de una notificación)
+  if (!perfil) return <Navigate to="/login" replace state={{ desde: location.pathname + location.search }} />
 
   if (rolesPermitidos && !rolesPermitidos.includes(perfil.rol)) {
     const destino = perfil.rol === 'empleada' ? '/' : '/admin/dashboard'
