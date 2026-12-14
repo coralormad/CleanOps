@@ -26,6 +26,8 @@ Las empleadas solicitan productos por portal y el equipo de gestión decide qué
   - **Proveedores**: alta manual (tienda, mayorista u online). Los online llevan gasto de envío y envío gratis desde un importe.
   - **Ruta de compra**: eliges portal de salida, productos y coste por km (0,30 €/km por defecto). La app decide a qué proveedores comprar minimizando precio + envíos + desplazamiento ida y vuelta, reparte la compra para alcanzar el envío gratis cuando compensa, dibuja la ruta en el mapa y dice si hay que ir o basta con pedir online. La ruta usa el servicio público OSRM y, si falla, se dibuja en línea recta.
 
+- **Informes** (`/admin/informes`, pestaña Reposición): filtro por fechas, resumen por estado y tiempo medio de resolución, unidades por producto, tablas por portal y por empleada, detalle y exportación a Excel.
+
 ### Base de datos
 
 El esquema de Reposición no se aplica solo: ejecuta los scripts, en este orden, en el SQL Editor de Supabase (son idempotentes):
