@@ -8,8 +8,9 @@ import { Skeleton } from '../../components/Skeleton'
 import { Alert } from '../../components/Alert'
 import { ProductosEdificioModal } from '../../components/ProductosEdificioModal'
 import SelectorDias from '../../components/SelectorDias'
+import { TabReposicionConfiguracion } from './ConfiguracionReposicion'
 
-type Tab = 'ubicaciones' | 'turnos'
+type Tab = 'ubicaciones' | 'turnos' | 'reposicion'
 
 const DIAS_SEMANA = ['', 'Lunes', 'Martes', 'Miercoles', 'Jueves', 'Viernes', 'Sabado', 'Domingo']
 
@@ -306,9 +307,14 @@ export function ConfiguracionPage() {
         <button onClick={() => setTab('turnos')} className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 transition-colors ${tab === 'turnos' ? 'border-primary text-primary' : 'border-transparent text-muted'}`}>
           <Settings size={16} /> Turnos
         </button>
+        <button onClick={() => setTab('reposicion')} className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 transition-colors ${tab === 'reposicion' ? 'border-primary text-primary' : 'border-transparent text-muted'}`}>
+          <Package size={16} /> Reposición
+        </button>
       </div>
 
-      {tab === 'ubicaciones' ? <TabUbicaciones /> : <TabTurnos />}
+      {tab === 'ubicaciones' && <TabUbicaciones />}
+      {tab === 'turnos' && <TabTurnos />}
+      {tab === 'reposicion' && <TabReposicionConfiguracion />}
     </div>
   )
 }
