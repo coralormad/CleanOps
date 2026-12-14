@@ -89,3 +89,33 @@ export function agruparPorEmpleada(filas: ReposicionConDetalle[]): FilaEmpleada[
   }
   return [...mapa.values()].sort((a, b) => b.solicitudes - a.solicitudes)
 }
+
+export interface FilaSemana {
+  semana: string // lunes de la semana, AAAA-MM-DD
+  etiqueta: string // DD/MM
+  pendiente: number
+  aprobada: number
+  entregada: number
+  rechazada: number
+}
+
+function lunesDe(dia: string): Date {
+  const d = new Date(dia + 'T00:00:00Z')
+  d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7))
+  return d
+}
+
+// Solicitudes por semana (de lunes a domingo) y estado; incluye las semanas sin solicitudes entre desde y hasta.
+export function agruparPorSemana(filas: ReposicionConDetalle[], desde: string, hasta: string): FilaSemana[] {
+  const semanas = new Map<string, FilaSemana>()
+  const fin = lunesDe(hasta).getTime()
+  for (let d = lunesDe(desde); d.getTime() <= fin; d.setUTCDate(d.getUTCDate() + 7)) {
+    const iso = d.toISOString().slice(0, 10)
+    semanas.set(iso, { semana: iso, etiqueta: iso.slice(8, 10) + '/' + iso.slice(5, 7), pendiente: 0, aprobada: 0, entregada: 0, rechazada: 0 })
+  }
+  for (const r of filas) {
+    const fila = semanas.get(lunesDe(r.created_at.slice(0, 10)).toISOString().slice(0, 10))
+    if (fila) fila[r.estado] += 1
+  }
+  return [...semanas.values()]
+}
