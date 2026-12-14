@@ -1,7 +1,9 @@
+import { useState } from 'react'
 import { Calendar, User } from 'lucide-react'
 import { useAuth } from '../../hooks/useAuth'
 import { useAdminJustificantes } from '../../hooks/useAdminJustificantes'
 import { Skeleton } from '../../components/Skeleton'
+import { TabReposicionSolicitudes } from './SolicitudesReposicion'
 
 function badgeStyle(estado: string) {
   if (estado === 'aprobado') return 'bg-success-bg text-success'
@@ -9,7 +11,7 @@ function badgeStyle(estado: string) {
   return 'bg-warning-bg text-warning'
 }
 
-export function SolicitudesPage() {
+function TabJustificantes() {
   const { perfil } = useAuth()
   const { justificantes, cargando, revisar } = useAdminJustificantes(perfil?.id)
 
@@ -96,5 +98,22 @@ export function SolicitudesPage() {
         </div>
       </div>
     </>
+  )
+}
+export function SolicitudesPage() {
+  const [tab, setTab] = useState<'justificantes' | 'reposicion'>('justificantes')
+
+  return (
+    <div className="space-y-4">
+      <div className="flex gap-2 border-b border-black/5">
+        {([['justificantes', 'Justificantes'], ['reposicion', 'Reposición']] as const).map(([id, etiqueta]) => (
+          <button key={id} onClick={() => setTab(id)} className={`px-4 py-2.5 text-sm font-medium border-b-2 transition-colors ${tab === id ? 'border-primary text-primary' : 'border-transparent text-muted'}`}>
+            {etiqueta}
+          </button>
+        ))}
+      </div>
+      {tab === 'justificantes' && <TabJustificantes />}
+      {tab === 'reposicion' && <TabReposicionSolicitudes />}
+    </div>
   )
 }

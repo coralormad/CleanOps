@@ -86,6 +86,7 @@ Cleaning staff request supplies per site; admins manage the catalogue, compare s
 - **Dashboard** (`pages/admin/DashboardPage.tsx`): tabs *General* and *Reposición* (`DashboardReposicion.tsx`): KPIs (pendientes, aprobadas, entregadas 30 días, tiempo medio), 5 latest pending requests with quick approve/reject (`useReposiciones.cambiarEstado`) and top products of the last 30 days.
 - **Empleadas** (`pages/admin/EmpleadasPage.tsx`, tab *Reposición* in `EmpleadasReposicion.tsx`): per-employee totals (solicitudes, pendientes, entregadas, rechazadas, última) with a selector and the selected employee's request history; reuses `useReposiciones` + `useEmpleadas`.
 - **Fichajes** (`pages/admin/FichajesPage.tsx`, tab *Reposición* in `FichajesReposicion.tsx`): date and site filters, solicitudes per site next to the number of fichajes in the same period, and the request detail; reuses `useReposiciones` + `useAdminFichajes`.
+- **Solicitudes** (`pages/admin/SolicitudesPage.tsx`, tab *Reposición* in `SolicitudesReposicion.tsx`): quick approval inbox (state filter, default pendientes; approve/reject/mark delivered via `useReposiciones.cambiarEstado`) with a link to `/admin/reposicion` for catalogue and CSV export.
 
 ### Reports/exports
 
