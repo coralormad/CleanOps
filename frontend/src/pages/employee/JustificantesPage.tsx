@@ -3,6 +3,7 @@ import { useAuth } from '../../hooks/useAuth'
 import { useMisJustificantes, type TipoJustificante } from '../../hooks/useMisJustificantes'
 import { Skeleton } from '../../components/Skeleton'
 import { Alert } from '../../components/Alert'
+import { TabReposicionJustificantes } from './JustificantesReposicion'
 
 const TIPOS: { value: TipoJustificante; label: string }[] = [
   { value: 'vacaciones', label: 'Vacaciones' },
@@ -17,7 +18,7 @@ function badgeStyle(estado: string) {
   return 'bg-warning-bg text-warning'
 }
 
-export function JustificantesPage() {
+function TabJustificantes() {
   const { perfil } = useAuth()
   const { justificantes, cargando, guardando, crear, cancelar } = useMisJustificantes(perfil?.id, perfil?.nombreCompleto)
 
@@ -116,6 +117,23 @@ export function JustificantesPage() {
           {!cargando && justificantes.length === 0 && <p className="text-sm text-muted p-5">No has enviado ningun justificante todavia.</p>}
         </div>
       </div>
+    </div>
+  )
+}
+export function JustificantesPage() {
+  const [tab, setTab] = useState<'justificantes' | 'reposicion'>('justificantes')
+
+  return (
+    <div className="space-y-4">
+      <div className="flex gap-2 border-b border-black/5">
+        {([['justificantes', 'Justificantes'], ['reposicion', 'Reposición']] as const).map(([id, etiqueta]) => (
+          <button key={id} onClick={() => setTab(id)} className={`px-4 py-2.5 text-sm font-medium border-b-2 transition-colors ${tab === id ? 'border-primary text-primary' : 'border-transparent text-muted'}`}>
+            {etiqueta}
+          </button>
+        ))}
+      </div>
+      {tab === 'justificantes' && <TabJustificantes />}
+      {tab === 'reposicion' && <TabReposicionJustificantes />}
     </div>
   )
 }
