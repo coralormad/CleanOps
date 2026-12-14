@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react'
-import { QrCode, CalendarClock, History, FileText } from 'lucide-react'
+import { QrCode, CalendarClock, History, FileText, PackagePlus } from 'lucide-react'
 
 export interface EmployeeNavItem {
   to: string
@@ -12,4 +12,5 @@ export const EMPLOYEE_NAV_ITEMS: EmployeeNavItem[] = [
   { to: '/horario', label: 'Mi horario', icon: CalendarClock },
   { to: '/historial', label: 'Historial', icon: History },
   { to: '/justificantes', label: 'Justificantes', icon: FileText },
+  { to: '/reposicion', label: 'Reposición', icon: PackagePlus },
 ]
