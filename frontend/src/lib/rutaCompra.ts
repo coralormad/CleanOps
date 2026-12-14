@@ -74,6 +74,8 @@ export interface ProveedorRuta {
   nombre: string
   latitud: number | null
   longitud: number | null
+  gastoEnvio: number
+  envioGratisDesde: number | null
 }
 
 export interface LineaCompra {
@@ -82,10 +84,19 @@ export interface LineaCompra {
   precio: number
 }
 
+export interface PedidoOnline {
+  proveedorId: string
+  subtotal: number
+  envio: number
+  faltaParaEnvioGratis: number | null
+}
+
 export interface PlanCompra {
   lineas: LineaCompra[]
   paradas: Punto[]
+  pedidosOnline: PedidoOnline[]
   precioTotal: number
+  envioTotal: number
   distanciaMetros: number
   costeViaje: number
   costeTotal: number
@@ -94,11 +105,14 @@ export interface PlanCompra {
 export interface ResultadoOptimizacion {
   optimo: PlanCompra | null
   masBarato: PlanCompra | null
+  soloPresencial: PlanCompra | null
+  soloOnline: PlanCompra | null
   sinPrecio: string[]
   truncado: boolean
 }
 
-const MAX_PARADAS_CANDIDATAS = 12
+const MAX_TIENDAS = 10
+const MAX_ONLINE = 4
 
 function distanciaRuta(origen: Punto, paradas: Punto[]): number {
   let total = 0
@@ -110,19 +124,21 @@ function distanciaRuta(origen: Punto, paradas: Punto[]): number {
   return total
 }
 
-// Asigna cada producto al proveedor más barato entre los disponibles y construye el plan resultante.
-function construirPlan(
-  origen: Punto,
-  productoIds: string[],
-  ofertas: OfertaProducto[],
-  disponibles: Set<string>,
-  puntos: Map<string, Punto>,
-  costePorKm: number,
-): PlanCompra | null {
+interface Contexto {
+  origen: Punto
+  productoIds: string[]
+  ofertas: OfertaProducto[]
+  puntos: Map<string, Punto>
+  online: Map<string, ProveedorRuta>
+  costePorKm: number
+}
+
+// Asigna cada producto al proveedor más barato entre los disponibles y calcula precio, envío y desplazamiento.
+function construirPlan(ctx: Contexto, disponibles: Set<string>): PlanCompra | null {
   const lineas: LineaCompra[] = []
-  for (const productoId of productoIds) {
+  for (const productoId of ctx.productoIds) {
     let mejor: OfertaProducto | null = null
-    for (const o of ofertas) {
+    for (const o of ctx.ofertas) {
       if (o.productoId !== productoId || !disponibles.has(o.proveedorId)) continue
       if (!mejor || o.precio < mejor.precio) mejor = o
     }
@@ -131,19 +147,50 @@ function construirPlan(
   }
 
   const usados = new Map<string, Punto>()
+  const subtotales = new Map<string, number>()
   for (const l of lineas) {
-    const punto = puntos.get(l.proveedorId)
+    const punto = ctx.puntos.get(l.proveedorId)
     if (punto) usados.set(punto.id, punto)
+    else subtotales.set(l.proveedorId, (subtotales.get(l.proveedorId) ?? 0) + l.precio)
   }
-  const paradas = ordenarParadas(origen, [...usados.values()])
-  const distanciaMetros = distanciaRuta(origen, paradas)
+
+  const pedidosOnline: PedidoOnline[] = [...subtotales].map(([proveedorId, subtotal]) => {
+    const prov = ctx.online.get(proveedorId)
+    const umbral = prov?.envioGratisDesde ?? null
+    const gratis = umbral != null && subtotal >= umbral
+    return {
+      proveedorId,
+      subtotal,
+      envio: gratis ? 0 : (prov?.gastoEnvio ?? 0),
+      faltaParaEnvioGratis: umbral != null && !gratis ? umbral - subtotal : null,
+    }
+  })
+
+  const paradas = ordenarParadas(ctx.origen, [...usados.values()])
+  const distanciaMetros = distanciaRuta(ctx.origen, paradas)
   const precioTotal = lineas.reduce((suma, l) => suma + l.precio, 0)
-  const costeViaje = (distanciaMetros / 1000) * costePorKm
-  return { lineas, paradas, precioTotal, distanciaMetros, costeViaje, costeTotal: precioTotal + costeViaje }
+  const envioTotal = pedidosOnline.reduce((suma, p) => suma + p.envio, 0)
+  const costeViaje = (distanciaMetros / 1000) * ctx.costePorKm
+  return {
+    lineas, paradas, pedidosOnline, precioTotal, envioTotal, distanciaMetros, costeViaje,
+    costeTotal: precioTotal + envioTotal + costeViaje,
+  }
 }
 
-// Elige qué proveedores visitar minimizando precio total + coste por km × distancia.
-// Los proveedores sin coordenadas (online) no implican parada. Con costePorKm = 0 coincide con "el más barato de cada producto".
+// Mejor plan usando solo proveedores del conjunto `pool` (se prueban todos sus subconjuntos).
+function mejorPlan(ctx: Contexto, pool: string[]): PlanCompra | null {
+  let mejor: PlanCompra | null = null
+  for (let mascara = 0; mascara < 1 << pool.length; mascara++) {
+    const disponibles = new Set<string>()
+    for (let i = 0; i < pool.length; i++) if (mascara & (1 << i)) disponibles.add(pool[i])
+    const plan = construirPlan(ctx, disponibles)
+    if (plan && (!mejor || plan.costeTotal < mejor.costeTotal - 1e-9)) mejor = plan
+  }
+  return mejor
+}
+
+// Decide dónde comprar cada producto minimizando precio + envíos online + coste por km × distancia.
+// Los proveedores sin coordenadas (online) no implican parada, pero pueden tener gasto de envío.
 export function optimizarCompra(
   origen: Punto,
   productoIds: string[],
@@ -156,39 +203,42 @@ export function optimizarCompra(
   const conPrecio = productoIds.filter((id) => ofertasValidas.some((o) => o.productoId === id))
   const sinPrecio = productoIds.filter((id) => !conPrecio.includes(id))
 
-  if (conPrecio.length === 0) return { optimo: null, masBarato: null, sinPrecio, truncado: false }
+  if (conPrecio.length === 0) {
+    return { optimo: null, masBarato: null, soloPresencial: null, soloOnline: null, sinPrecio, truncado: false }
+  }
 
   const puntos = new Map<string, Punto>()
+  const online = new Map<string, ProveedorRuta>()
   for (const p of proveedores) {
     if (p.latitud != null && p.longitud != null) {
       puntos.set(p.id, { id: p.id, nombre: p.nombre, latitud: p.latitud, longitud: p.longitud })
+    } else {
+      online.set(p.id, p)
     }
   }
-  const online = proveedores.filter((p) => !puntos.has(p.id)).map((p) => p.id)
 
   const relevantes = new Set(ofertasValidas.filter((o) => conPrecio.includes(o.productoId)).map((o) => o.proveedorId))
-  const candidatos = [...puntos.values()]
+  const todasTiendas = [...puntos.values()]
     .filter((p) => relevantes.has(p.id))
     .sort(
       (a, b) =>
         haversineDistanceMeters(origen.latitud, origen.longitud, a.latitud, a.longitud) -
         haversineDistanceMeters(origen.latitud, origen.longitud, b.latitud, b.longitud),
     )
-  const truncado = candidatos.length > MAX_PARADAS_CANDIDATAS
-  const paradasCandidatas = candidatos.slice(0, MAX_PARADAS_CANDIDATAS)
+  const todasOnline = [...online.keys()].filter((id) => relevantes.has(id))
+  const truncado = todasTiendas.length > MAX_TIENDAS || todasOnline.length > MAX_ONLINE
 
-  const base = new Set(online)
-  const todos = new Set([...base, ...paradasCandidatas.map((p) => p.id)])
-  const masBarato = construirPlan(origen, conPrecio, ofertasValidas, todos, puntos, costePorKm)
+  const tiendas = todasTiendas.slice(0, MAX_TIENDAS).map((p) => p.id)
+  const onlineIds = todasOnline.slice(0, MAX_ONLINE)
 
-  let optimo: PlanCompra | null = null
-  const n = paradasCandidatas.length
-  for (let mascara = 0; mascara < 1 << n; mascara++) {
-    const disponibles = new Set(base)
-    for (let i = 0; i < n; i++) if (mascara & (1 << i)) disponibles.add(paradasCandidatas[i].id)
-    const plan = construirPlan(origen, conPrecio, ofertasValidas, disponibles, puntos, costePorKm)
-    if (plan && (!optimo || plan.costeTotal < optimo.costeTotal - 1e-9)) optimo = plan
+  const ctx: Contexto = { origen, productoIds: conPrecio, ofertas: ofertasValidas, puntos, online, costePorKm }
+
+  return {
+    optimo: mejorPlan(ctx, [...tiendas, ...onlineIds]),
+    masBarato: construirPlan(ctx, new Set([...tiendas, ...onlineIds])),
+    soloPresencial: mejorPlan(ctx, tiendas),
+    soloOnline: mejorPlan(ctx, onlineIds),
+    sinPrecio,
+    truncado,
   }
-
-  return { optimo, masBarato, sinPrecio, truncado }
 }
