@@ -9,6 +9,7 @@ import { FichajesPage } from './pages/admin/FichajesPage'
 import { SolicitudesPage } from './pages/admin/SolicitudesPage'
 import { InformesPage } from './pages/admin/InformesPage'
 import { ReposicionPage } from './pages/admin/ReposicionPage'
+import { PreciosPage } from './pages/admin/PreciosPage'
 import { ConfiguracionPage } from './pages/admin/ConfiguracionPage'
 import { EmployeeLayout } from './layout/EmployeeLayout'
 import { FicharPage } from './pages/employee/FicharPage'
@@ -55,6 +56,7 @@ export default function App() {
             <Route path="solicitudes" element={<SolicitudesPage />} />
             <Route path="informes" element={<InformesPage />} />
             <Route path="reposicion" element={<ReposicionPage />} />
+            <Route path="precios" element={<PreciosPage />} />
             <Route path="configuracion" element={<ConfiguracionPage />} />
           </Route>
 
