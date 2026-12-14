@@ -28,7 +28,7 @@ npx supabase login
 npx supabase functions deploy crear-empleada
 ```
 
-There are no SQL migrations in this repo — the Postgres schema (tables, RPC functions, RLS policies) is managed directly in the Supabase project dashboard, not version-controlled here. When you need to know a table's shape, infer it from the columns used in the query call sites (`.select(...)`, `.insert(...)`) rather than expecting a schema file.
+There are no automatic SQL migrations — the Postgres schema (tables, RPC functions, RLS policies) is managed in the Supabase project dashboard. The older tables have no schema file, so infer their shape from the columns used in the query call sites (`.select(...)`, `.insert(...)`). The newer features ship idempotent SQL scripts that must be run **manually** in the Supabase SQL Editor: `docs/reposicion*.sql` (Reposición) and `supabase/sql/*.sql` (later phases). Each script states which ones must run before it.
 
 ### Environment
 
@@ -41,14 +41,14 @@ The frontend needs `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in `frontend
 `useAuth.tsx` (`AuthProvider`/`useAuth`) loads a profile from the `empleadas` table keyed by the Supabase Auth user id, exposing `rol: 'empleada' | 'supervisor' | 'gerencia'`. A deactivated profile (`activo: false`) is force-signed-out, not just hidden client-side.
 
 `App.tsx` defines two route subtrees, each behind `ProtectedRoute` with a `rolesPermitidos` allowlist:
-- `/` (`EmployeeLayout`) — role `empleada`: fichar, horario, historial, justificantes.
-- `/admin` (`AdminLayout`) — roles `supervisor`/`gerencia`: dashboard, empleadas, fichajes, solicitudes, informes, configuracion.
+- `/` (`EmployeeLayout`) — role `empleada`: fichar, horario, historial, justificantes, reposicion.
+- `/admin` (`AdminLayout`) — roles `supervisor`/`gerencia`: dashboard, empleadas, fichajes, solicitudes, reposicion, precios, informes, configuracion.
 
 `ProtectedRoute` redirects unauthenticated users to `/login` and redirects users with the wrong role to their own home (`/` or `/admin/dashboard`) rather than showing a 403. Nav item lists live in `src/config/adminNav.ts` / `employeeNav.ts` and drive the sidebars — add new admin/employee pages there as well as in `App.tsx`.
 
 ### Data access: no ORM, one hook per feature
 
-There's no API layer or repository abstraction — components call `supabase.from(...)` directly, but always from inside a `src/hooks/use*.ts` hook, never straight from a page/component. Follow that pattern for new features: a hook owns loading state, the Supabase query, and any derived/mutating logic; pages just consume it. Tables currently in use: `empleadas`, `fichajes`, `turnos`, `justificantes`, `notificaciones`, `ubicaciones_portales`.
+There's no API layer or repository abstraction — components call `supabase.from(...)` directly, but always from inside a `src/hooks/use*.ts` hook, never straight from a page/component. Follow that pattern for new features: a hook owns loading state, the Supabase query, and any derived/mutating logic; pages just consume it. Tables currently in use: `empleadas`, `fichajes`, `turnos`, `justificantes`, `notificaciones`, `ubicaciones_portales`, and, for Reposición, `productos`, `solicitudes_reposicion`, `proveedores`, `precios_producto` (plus `rangos_precio` for the Precios page).
 
 Row-querying via the anon key can't reach `auth.users` directly, so where employee emails are needed the code calls a Postgres RPC instead (`supabase.rpc('get_emails_empleadas')` in `useEmpleadas.ts`) rather than querying auth tables — follow this pattern for anything else that needs privileged/joined data instead of trying to add a client-side join.
 
@@ -72,6 +72,15 @@ Out-of-geofence check-ins aren't blocked, just flagged (`dentro_del_radio: false
 ### Privileged operations go through the Edge Function
 
 Creating a new employee requires `auth.admin.createUser`, which needs the service-role key and must never be called from the frontend with the anon key. That flow lives entirely in `supabase/functions/crear-empleada/index.ts`: it authenticates the caller from their JWT, re-checks their role is `supervisor`/`gerencia` server-side using a service-role client, creates the Auth user, then inserts the `empleadas` row — rolling back the Auth user if the profile insert fails. Any new admin-only mutation that needs elevated privileges (not just RLS-scoped queries) should follow this same pattern: a new Edge Function, not a frontend call with a stronger key.
+
+### Reposición (product replenishment)
+
+Cleaning staff request supplies per site; admins manage the catalogue, compare supplier prices and plan the purchase. Pieces:
+
+- **Employee** (`/reposicion`, `pages/employee/ReposicionPage.tsx`): form (active product, site, integer quantity, notes) plus own request history. Hook: `useMisReposiciones` (notifies staff via `notificarStaff`).
+- **Admin** (`/admin/reposicion`, `pages/admin/ReposicionPage.tsx`): tabs *Solicitudes* (state flow `pendiente → aprobada → entregada`, or `rechazada`; notifies the employee; CSV export via `lib/csvExport.ts`), *Productos*, and — in `pages/admin/ReposicionCompras.tsx` — *Comparativo* (price table, cheapest highlighted), *Proveedores* (manual creation with `DireccionBuscador`/Nominatim; online suppliers have no address but `gasto_envio` and `envio_gratis_desde`) and *Ruta de compra*. Hooks: `useReposiciones`, `useProductos`, `useProveedores`, `usePrecios`.
+- **Data/security**: SQL in `docs/` (`reposicion.sql` → `reposicion_proveedores.sql` → `reposicion_proveedores_online.sql`; then `supabase/sql/fase3_proveedores_precios.sql` for volume discounts). RLS: employees only see/insert their own requests (always `pendiente`); suppliers and prices are staff-only through the `es_staff()` SQL function. `proveedores` columns `gasto_envio`/`envio_gratis_desde` must exist or the supplier list comes back empty.
+- **Purchase planner** (`lib/rutaCompra.ts`, `components/MapaRuta.tsx`, lazy-loaded Leaflet): `optimizarCompra` picks which suppliers to use by minimising `product price + online shipping + costePorKm × round-trip distance` (default 0.30 €/km, editable). It tries every subset of the 10 nearest shops and 4 online suppliers, orders stops by nearest neighbour (haversine, one-way out and back to the site), then `completarEnvioGratis` greedily moves products to an online supplier to reach its free-shipping threshold when that lowers the total (heuristic, not exact). It also returns the "only shops" and "only online" alternatives so the UI can say whether a trip is worth it. The drawn route uses the public OSRM service and falls back to straight lines if it fails. Only base prices (`cantidad_minima = 0`) are used; volume tiers are handled in the Precios page (`lib/comparativaPrecios.ts`).
 
 ### Reports/exports
 
