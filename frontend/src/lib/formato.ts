@@ -11,6 +11,7 @@ export function formatearHoras(horas: number): string {
   if (m === 0) return h + 'h'
   return h + 'h ' + m + 'm'
 }
+
 export function badgeEstadoReposicion(estado: string): string {
   if (estado === 'aprobada' || estado === 'entregada') return 'bg-success-bg text-success'
   if (estado === 'rechazada') return 'bg-danger-bg text-danger'
