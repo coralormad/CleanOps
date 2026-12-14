@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Building2, Clock, Navigation, ScanLine } from 'lucide-react'
+import { Building2, Clock, Navigation, ScanLine, FlaskConical } from 'lucide-react'
 import { useAuth } from '../../hooks/useAuth'
 import { useAdminFichajes } from '../../hooks/useAdminFichajes'
 import { Skeleton } from '../../components/Skeleton'
@@ -114,6 +114,18 @@ export function FichajesPage() {
                   <img src={f.foto_despues_url} alt="Foto despues" className="w-28 h-28 object-cover rounded-xl transition-transform hover:scale-105 cursor-pointer border border-black/5" />
                 </div>
               )}
+            </div>
+          )}
+
+          {f.tipo === 'salida' && f.cuestionario && (
+            <div className="bg-black/[0.02] rounded-xl p-3 space-y-1">
+              <p className="text-xs font-medium text-ink flex items-center gap-1.5"><FlaskConical size={12} /> Cuestionario de fin de turno</p>
+              {f.cuestionario.filter((it) => it.usado).length === 0 && <p className="text-xs text-muted">Sin productos usados.</p>}
+              {f.cuestionario.filter((it) => it.usado).map((it, k) => (
+                <p key={k} className="text-xs text-muted">
+                  {it.productos?.nombre ?? 'Producto'}: ~{it.cantidad_aprox} {it.productos?.unidad ?? ''}
+                </p>
+              ))}
             </div>
           )}
 

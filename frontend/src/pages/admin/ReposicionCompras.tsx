@@ -23,13 +23,15 @@ export function TabComparativo() {
   const [productoId, setProductoId] = useState('')
   const [proveedorId, setProveedorId] = useState('')
   const [precio, setPrecio] = useState('')
+  const [cantidadMinima, setCantidadMinima] = useState('0')
   const [mensaje, setMensaje] = useState<{ ok: boolean; texto: string } | null>(null)
 
-  const precioDe = (prod: string, prov: string) => precios.find((p) => p.producto_id === prod && p.proveedor_id === prov)?.precio
+  // El comparativo usa el precio base; los tramos por volumen se valoran en Precios
+  const precioDe = (prod: string, prov: string) => precios.find((p) => p.producto_id === prod && p.proveedor_id === prov && p.cantidad_minima === 0)?.precio
 
   const enviar = async (e: FormEvent) => {
     e.preventDefault()
-    const res = await guardar(productoId, proveedorId, Number(precio.replace(',', '.')))
+    const res = await guardar(productoId, proveedorId, Number(precio.replace(',', '.')), Number(cantidadMinima.replace(',', '.') || '0'))
     setMensaje({ ok: res.ok, texto: res.mensaje })
     if (res.ok) setPrecio('')
   }
@@ -89,6 +91,10 @@ export function TabComparativo() {
             {activos.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
           </select>
           <input type="text" inputMode="decimal" placeholder="Precio (€)" value={precio} onChange={(e) => setPrecio(e.target.value)} className={CAMPO} required />
+        </div>
+        <div>
+          <label className="text-xs text-muted block mb-1">Cantidad mínima para este precio (0 = precio base; mayor que 0 = descuento por volumen)</label>
+          <input type="text" inputMode="decimal" value={cantidadMinima} onChange={(e) => setCantidadMinima(e.target.value)} className={CAMPO} />
         </div>
         {mensaje && <Alert type={mensaje.ok ? 'success' : 'error'}>{mensaje.texto}</Alert>}
         <button type="submit" className="bg-primary text-white rounded-lg px-4 py-2 text-sm font-medium">Guardar precio</button>
@@ -215,7 +221,8 @@ export function TabRuta() {
     return optimizarCompra(
       origen,
       elegidos,
-      precios.map((p) => ({ productoId: p.producto_id, proveedorId: p.proveedor_id, precio: p.precio })),
+      // La ruta usa el precio base; los tramos por volumen se valoran en Precios
+      precios.filter((p) => p.cantidad_minima === 0).map((p) => ({ productoId: p.producto_id, proveedorId: p.proveedor_id, precio: p.precio })),
       proveedores.filter((p) => p.activo).map((p) => ({
         id: p.id, nombre: p.nombre, latitud: p.latitud, longitud: p.longitud,
         gastoEnvio: p.gasto_envio, envioGratisDesde: p.envio_gratis_desde,
