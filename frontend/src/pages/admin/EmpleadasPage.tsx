@@ -6,10 +6,11 @@ import { useMapaEmpleadas } from '../../hooks/useMapaEmpleadas'
 import { useUbicaciones } from '../../hooks/useUbicaciones'
 import { Skeleton } from '../../components/Skeleton'
 import { Alert } from '../../components/Alert'
+import { TabReposicionEmpleadas } from './EmpleadasReposicion'
 
 const MapaEmpleadas = lazy(() => import('../../components/MapaEmpleadas'))
 
-type Tab = 'asistencia' | 'mapa' | 'plantilla' | 'nueva'
+type Tab = 'asistencia' | 'mapa' | 'plantilla' | 'reposicion' | 'nueva'
 
 function badgeRol(rol: string) {
   if (rol === 'gerencia') return 'bg-primary/10 text-primary'
@@ -232,6 +233,9 @@ export function EmpleadasPage() {
         <button onClick={() => setTab('plantilla')} className={`px-4 py-2.5 text-sm font-medium border-b-2 transition-colors ${tab === 'plantilla' ? 'border-primary text-primary' : 'border-transparent text-muted'}`}>
           Plantilla completa
         </button>
+        <button onClick={() => setTab('reposicion')} className={`px-4 py-2.5 text-sm font-medium border-b-2 transition-colors ${tab === 'reposicion' ? 'border-primary text-primary' : 'border-transparent text-muted'}`}>
+          Reposición
+        </button>
         <button onClick={() => setTab('nueva')} className={`px-4 py-2.5 text-sm font-medium border-b-2 transition-colors ${tab === 'nueva' ? 'border-primary text-primary' : 'border-transparent text-muted'}`}>
           Nueva empleada
         </button>
@@ -240,6 +244,7 @@ export function EmpleadasPage() {
       {tab === 'asistencia' && <TabAsistenciaHoy />}
       {tab === 'mapa' && <TabMapa />}
       {tab === 'plantilla' && <TabPlantilla />}
+      {tab === 'reposicion' && <TabReposicionEmpleadas />}
       {tab === 'nueva' && <TabNuevaEmpleada />}
     </div>
   )
