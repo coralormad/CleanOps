@@ -4,11 +4,12 @@ import { useProductos, type Producto } from '../../hooks/useProductos'
 import { useReposiciones, type EstadoReposicion } from '../../hooks/useReposiciones'
 import { Skeleton } from '../../components/Skeleton'
 import { Alert } from '../../components/Alert'
+import { TabComparativo, TabProveedores, TabRuta } from './ReposicionCompras'
 import { Modal } from '../../components/Modal'
 import { badgeEstadoReposicion } from '../../lib/formato'
 import { descargarCSV } from '../../lib/csvExport'
 
-type Tab = 'solicitudes' | 'productos'
+type Tab = 'solicitudes' | 'productos' | 'comparativo' | 'proveedores' | 'ruta'
 type Filtro = 'todas' | EstadoReposicion
 
 const FILTROS: Filtro[] = ['todas', 'pendiente', 'aprobada', 'entregada', 'rechazada']
@@ -198,13 +199,19 @@ export function ReposicionPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex gap-2 border-b border-black/5">
+      <div className="flex gap-2 border-b border-black/5 overflow-x-auto whitespace-nowrap">
         <button onClick={() => setTab('solicitudes')} className={clase('solicitudes')}>Solicitudes</button>
         <button onClick={() => setTab('productos')} className={clase('productos')}>Productos</button>
+        <button onClick={() => setTab('comparativo')} className={clase('comparativo')}>Comparativo</button>
+        <button onClick={() => setTab('proveedores')} className={clase('proveedores')}>Proveedores</button>
+        <button onClick={() => setTab('ruta')} className={clase('ruta')}>Ruta de compra</button>
       </div>
 
       {tab === 'solicitudes' && <TabSolicitudes />}
       {tab === 'productos' && <TabProductos />}
+      {tab === 'comparativo' && <TabComparativo />}
+      {tab === 'proveedores' && <TabProveedores />}
+      {tab === 'ruta' && <TabRuta />}
     </div>
   )
 }

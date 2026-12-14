@@ -2,7 +2,7 @@ export interface PrecioTramo {
   id: string
   producto_id: string
   proveedor_id: string
-  precio_unitario: number
+  precio: number
   cantidad_minima: number
 }
 
@@ -41,13 +41,13 @@ export function evaluarProducto(precios: PrecioTramo[], consumoMensual: number):
     const base = ordenados[0]
     const aplicables = sinConsumo ? [base] : ordenados.filter((t) => t.cantidad_minima <= consumoMensual)
     const alcanzaMinimo = aplicables.length > 0
-    const elegido = alcanzaMinimo ? aplicables.reduce((m, t) => (t.precio_unitario < m.precio_unitario ? t : m)) : base
+    const elegido = alcanzaMinimo ? aplicables.reduce((m, t) => (t.precio < m.precio ? t : m)) : base
     ofertas.push({
       proveedorId,
-      precio: elegido.precio_unitario,
+      precio: elegido.precio,
       cantidadMinima: elegido.cantidad_minima,
       alcanzaMinimo,
-      costeMensual: sinConsumo ? null : consumoMensual * elegido.precio_unitario,
+      costeMensual: sinConsumo ? null : consumoMensual * elegido.precio,
     })
   }
 

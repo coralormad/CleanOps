@@ -9,7 +9,7 @@ import { evaluarProducto, rangoDePrecio, formatoEuros, type EvaluacionProducto }
 import { Alert } from '../../components/Alert'
 import { Skeleton } from '../../components/Skeleton'
 
-type Tab = 'comparativa' | 'precios' | 'proveedores' | 'rangos'
+type Tab = 'comparativa' | 'rangos'
 type Resultado = { ok: boolean; mensaje: string }
 
 const INPUT = 'w-full border border-black/10 rounded-lg px-3 py-2 text-sm transition-shadow focus:outline-none focus:ring-2 focus:ring-primary/30'
@@ -74,7 +74,7 @@ function TabComparativa() {
         Consumo estimado a partir de {cuestionarios} cuestionario{cuestionarios === 1 ? '' : 's'} de los ultimos {DIAS_CONSUMO} dias. La mejor oferta es el precio unitario mas bajo del tramo que alcanza ese consumo.
       </p>
 
-      {grupos.length === 0 && <p className="text-sm text-muted">Aun no hay precios cargados. Anade proveedores y precios en las otras pestanas.</p>}
+      {grupos.length === 0 && <p className="text-sm text-muted">Aun no hay precios cargados. Anade proveedores y precios en Reposicion (pestanas Proveedores y Comparativo).</p>}
 
       {grupos.map((g) => (
         <div key={g.nombre} className="space-y-2">
@@ -116,108 +116,6 @@ function TabComparativa() {
           <p className="text-xs text-muted">Cantidad usada x precio unitario de la mejor oferta de cada producto.</p>
         </div>
       )}
-    </div>
-  )
-}
-
-function TabPrecios() {
-  const { productos } = useProductos(true)
-  const { proveedores } = useProveedores()
-  const { precios, crear, eliminar } = usePrecios()
-  const [productoId, setProductoId] = useState('')
-  const [proveedorId, setProveedorId] = useState('')
-  const [precio, setPrecio] = useState('')
-  const [minima, setMinima] = useState('0')
-  const [resultado, setResultado] = useState<Resultado | null>(null)
-
-  const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault()
-    const p = parseFloat(precio.replace(',', '.'))
-    const m = parseFloat(minima.replace(',', '.'))
-    if (!productoId || !proveedorId || isNaN(p) || p <= 0 || isNaN(m) || m < 0) {
-      setResultado({ ok: false, mensaje: 'Revisa producto, proveedor, precio (mayor que 0) y cantidad minima.' })
-      return
-    }
-    const r = await crear({ productoId, proveedorId, precioUnitario: p, cantidadMinima: m })
-    setResultado(r)
-    if (r.ok) setPrecio('')
-  }
-
-  const filas = [...precios].sort((a, b) => a.producto_id.localeCompare(b.producto_id) || a.cantidad_minima - b.cantidad_minima)
-
-  return (
-    <div className="space-y-4">
-      <form onSubmit={handleSubmit} className={TARJETA + ' space-y-3'}>
-        <h3 className="font-display font-bold text-ink text-sm">Anadir precio</h3>
-        <select value={productoId} onChange={(e) => setProductoId(e.target.value)} className={INPUT}>
-          <option value="">Producto</option>
-          {productos.map((p) => <option key={p.id} value={p.id}>{p.nombre} ({p.unidad})</option>)}
-        </select>
-        <select value={proveedorId} onChange={(e) => setProveedorId(e.target.value)} className={INPUT}>
-          <option value="">Proveedor</option>
-          {proveedores.filter((p) => p.activo).map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
-        </select>
-        <div className="grid grid-cols-2 gap-3">
-          <div>
-            <label className="text-xs text-muted block mb-1">Precio unitario (EUR)</label>
-            <input type="number" inputMode="decimal" step="any" min="0" value={precio} onChange={(e) => setPrecio(e.target.value)} className={INPUT} />
-          </div>
-          <div>
-            <label className="text-xs text-muted block mb-1">Cantidad minima (0 = precio base)</label>
-            <input type="number" inputMode="decimal" step="any" min="0" value={minima} onChange={(e) => setMinima(e.target.value)} className={INPUT} />
-          </div>
-        </div>
-        <Aviso r={resultado} />
-        <button type="submit" className={BOTON}>Guardar precio</button>
-      </form>
-
-      <div className={TARJETA + ' divide-y divide-black/5 !p-0'}>
-        {filas.length === 0 && <p className="text-sm text-muted p-5">No hay precios todavia.</p>}
-        {filas.map((f) => (
-          <div key={f.id} className="flex items-center justify-between gap-3 px-5 py-3 text-sm">
-            <div className="min-w-0">
-              <p className="text-ink truncate">{productos.find((p) => p.id === f.producto_id)?.nombre ?? 'Producto'} · {proveedores.find((p) => p.id === f.proveedor_id)?.nombre ?? 'Proveedor'}</p>
-              <p className="text-xs text-muted">{formatoEuros(f.precio_unitario)}{f.cantidad_minima > 0 ? ' desde ' + f.cantidad_minima : ' (base)'}</p>
-            </div>
-            <button onClick={() => eliminar(f.id)} className="text-danger hover:bg-danger-bg rounded-lg p-1 shrink-0" aria-label="Eliminar precio"><Trash2 size={15} /></button>
-          </div>
-        ))}
-      </div>
-    </div>
-  )
-}
-
-function TabProveedores() {
-  const { proveedores, cargando, crear, alternarActivo } = useProveedores()
-  const [nombre, setNombre] = useState('')
-  const [resultado, setResultado] = useState<Resultado | null>(null)
-
-  const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault()
-    if (!nombre.trim()) return
-    const r = await crear(nombre)
-    setResultado(r)
-    if (r.ok) setNombre('')
-  }
-
-  return (
-    <div className="space-y-4">
-      <form onSubmit={handleSubmit} className={TARJETA + ' space-y-3'}>
-        <h3 className="font-display font-bold text-ink text-sm">Nuevo proveedor</h3>
-        <input value={nombre} onChange={(e) => setNombre(e.target.value)} placeholder="Nombre del proveedor" className={INPUT} />
-        <Aviso r={resultado} />
-        <button type="submit" className={BOTON}>Crear proveedor</button>
-      </form>
-      <div className={TARJETA + ' divide-y divide-black/5 !p-0'}>
-        {cargando && <Skeleton className="h-10 m-5" />}
-        {!cargando && proveedores.length === 0 && <p className="text-sm text-muted p-5">No hay proveedores todavia.</p>}
-        {proveedores.map((p) => (
-          <div key={p.id} className="flex items-center justify-between px-5 py-3 text-sm">
-            <span className={p.activo ? 'text-ink' : 'text-muted line-through'}>{p.nombre}</span>
-            <button onClick={() => alternarActivo(p.id, !p.activo)} className="text-xs bg-black/5 hover:bg-black/10 rounded-lg px-3 py-1.5">{p.activo ? 'Desactivar' : 'Activar'}</button>
-          </div>
-        ))}
-      </div>
     </div>
   )
 }
@@ -274,8 +172,6 @@ function TabRangos() {
 
 const TABS: { id: Tab; etiqueta: string }[] = [
   { id: 'comparativa', etiqueta: 'Comparativa' },
-  { id: 'precios', etiqueta: 'Precios' },
-  { id: 'proveedores', etiqueta: 'Proveedores' },
   { id: 'rangos', etiqueta: 'Rangos' },
 ]
 
@@ -292,8 +188,6 @@ export function PreciosPage() {
         ))}
       </div>
       {tab === 'comparativa' && <TabComparativa />}
-      {tab === 'precios' && <TabPrecios />}
-      {tab === 'proveedores' && <TabProveedores />}
       {tab === 'rangos' && <TabRangos />}
     </div>
   )

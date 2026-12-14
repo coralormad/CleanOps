@@ -1,22 +1,29 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
-import type { PrecioTramo } from '../lib/comparativaPrecios'
 
-interface NuevoPrecio {
-  productoId: string
-  proveedorId: string
-  precioUnitario: number
-  cantidadMinima: number
+export interface PrecioProducto {
+  id: string
+  producto_id: string
+  proveedor_id: string
+  precio: number
+  // 0 = precio base; >0 = precio que aplica al comprar esa cantidad o mas (descuento por volumen)
+  cantidad_minima: number
+  updated_at: string
 }
 
 export function usePrecios() {
-  const [precios, setPrecios] = useState<PrecioTramo[]>([])
+  const [precios, setPrecios] = useState<PrecioProducto[]>([])
   const [cargando, setCargando] = useState(true)
 
   const cargar = useCallback(async () => {
     setCargando(true)
-    const { data, error } = await supabase.from('precios_producto').select('id, producto_id, proveedor_id, precio_unitario, cantidad_minima')
-    if (!error && data) setPrecios(data as PrecioTramo[])
+    const { data, error } = await supabase
+      .from('precios_producto')
+      .select('id, producto_id, proveedor_id, precio, cantidad_minima, updated_at')
+
+    if (!error && data) {
+      setPrecios(data.map((p) => ({ ...p, precio: Number(p.precio), cantidad_minima: Number(p.cantidad_minima ?? 0) })) as PrecioProducto[])
+    }
     setCargando(false)
   }, [])
 
@@ -24,25 +31,17 @@ export function usePrecios() {
     cargar()
   }, [cargar])
 
-  const crear = async (datos: NuevoPrecio): Promise<{ ok: boolean; mensaje: string }> => {
-    const { error } = await supabase.from('precios_producto').insert({
-      producto_id: datos.productoId,
-      proveedor_id: datos.proveedorId,
-      precio_unitario: datos.precioUnitario,
-      cantidad_minima: datos.cantidadMinima,
-    })
-    if (error) {
-      const duplicado = error.code === '23505'
-      return { ok: false, mensaje: duplicado ? 'Ya existe un precio de ese proveedor para ese producto y tramo.' : 'Error al guardar el precio: ' + error.message }
-    }
+  const guardar = async (productoId: string, proveedorId: string, precio: number, cantidadMinima = 0): Promise<{ ok: boolean; mensaje: string }> => {
+    if (!Number.isFinite(precio) || precio <= 0) return { ok: false, mensaje: 'El precio debe ser mayor que 0' }
+    if (!Number.isFinite(cantidadMinima) || cantidadMinima < 0) return { ok: false, mensaje: 'La cantidad minima no puede ser negativa' }
+    const { error } = await supabase.from('precios_producto').upsert(
+      { producto_id: productoId, proveedor_id: proveedorId, precio, cantidad_minima: cantidadMinima, updated_at: new Date().toISOString() },
+      { onConflict: 'producto_id,proveedor_id,cantidad_minima' },
+    )
+    if (error) return { ok: false, mensaje: 'Error al guardar el precio: ' + error.message }
     await cargar()
-    return { ok: true, mensaje: 'Precio guardado correctamente' }
+    return { ok: true, mensaje: 'Precio guardado' }
   }
 
-  const eliminar = async (id: string) => {
-    await supabase.from('precios_producto').delete().eq('id', id)
-    await cargar()
-  }
-
-  return { precios, cargando, crear, eliminar }
+  return { precios, cargando, guardar }
 }
