@@ -9,9 +9,10 @@ interface ResultadoDireccion {
 
 interface Props {
   onSeleccionar: (direccion: string, lat: number, lon: number) => void
+  etiqueta?: string
 }
 
-export function DireccionBuscador({ onSeleccionar }: Props) {
+export function DireccionBuscador({ onSeleccionar, etiqueta = 'Dirección del edificio' }: Props) {
   const [texto, setTexto] = useState('')
   const [resultados, setResultados] = useState<ResultadoDireccion[]>([])
   const [buscando, setBuscando] = useState(false)
@@ -61,7 +62,7 @@ export function DireccionBuscador({ onSeleccionar }: Props) {
 
   return (
     <div className="relative">
-      <label className="text-xs text-muted block mb-1">Dirección del edificio</label>
+      <label className="text-xs text-muted block mb-1">{etiqueta}</label>
 
       {!seleccionado ? (
         <>
