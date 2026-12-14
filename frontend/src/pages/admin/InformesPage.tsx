@@ -8,7 +8,7 @@ import { useReposiciones } from '../../hooks/useReposiciones'
 import { useAuth } from '../../hooks/useAuth'
 import { descargarExcel } from '../../lib/excelExport'
 import { formatearFechaHora, formatearHoras, badgeEstadoReposicion } from '../../lib/formato'
-import { filtrarPorFechas, resumir, agruparPorProducto, agruparPorPortal, agruparPorEmpleada } from '../../lib/informeReposicion'
+import { filtrarPorFechas, resumir, agruparPorProducto, agruparPorPortal, agruparPorEmpleada, agruparPorSemana } from '../../lib/informeReposicion'
 import { Skeleton } from '../../components/Skeleton'
 import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Tooltip, Legend } from 'recharts'
 
@@ -412,10 +412,12 @@ function TabReposicion() {
   const porProducto = agruparPorProducto(filtradas)
   const porPortal = agruparPorPortal(filtradas)
   const porEmpleada = agruparPorEmpleada(filtradas)
+  const porSemana = agruparPorSemana(filtradas, desde, hasta)
 
   const exportar = () => {
     descargarExcel('reposicion.xlsx', [
       { nombre: 'Por producto', filas: porProducto.map((p) => ({ Producto: p.nombre, Unidad: p.unidad, Solicitudes: p.solicitudes, Unidades: p.unidades })) },
+      { nombre: 'Por semana', filas: porSemana.map((w) => ({ 'Semana (lunes)': w.semana, Pendientes: w.pendiente, Aprobadas: w.aprobada, Entregadas: w.entregada, Rechazadas: w.rechazada })) },
       { nombre: 'Por portal', filas: porPortal.map((p) => ({ Portal: p.nombre, Solicitudes: p.solicitudes, Pendientes: p.pendientes })) },
       { nombre: 'Por empleada', filas: porEmpleada.map((e) => ({ Empleada: e.nombre, Solicitudes: e.solicitudes, Pendientes: e.pendientes, Entregadas: e.entregadas, Rechazadas: e.rechazadas })) },
       {
@@ -465,6 +467,23 @@ function TabReposicion() {
                 <p className="font-display font-bold text-ink text-xl mt-1">{t.valor}</p>
               </div>
             ))}
+          </div>
+
+          <div className="bg-white border border-black/5 rounded-2xl shadow-sm p-4 animate-fade-in-up">
+            <h3 className="font-display font-bold text-ink text-sm mb-1">Evolución semanal de solicitudes</h3>
+            <p className="text-xs text-muted mb-3">Número de solicitudes por semana (desde el lunes indicado), según su estado actual.</p>
+            <ResponsiveContainer width="100%" height={220}>
+              <BarChart data={porSemana} margin={{ left: 0, right: 8 }}>
+                <XAxis dataKey="etiqueta" tick={{ fontSize: 12, fill: '#1A2226' }} axisLine={false} tickLine={false} />
+                <YAxis allowDecimals={false} width={28} tick={{ fontSize: 12, fill: '#1A2226' }} axisLine={false} tickLine={false} />
+                <Tooltip cursor={{ fill: 'rgba(30,75,95,0.06)' }} contentStyle={{ borderRadius: 12, border: '1px solid rgba(0,0,0,0.08)', fontSize: 13 }} labelFormatter={(l) => 'Semana del ' + l} />
+                <Legend wrapperStyle={{ fontSize: 12 }} />
+                <Bar dataKey="pendiente" name="Pendientes" stackId="a" fill="#F59E0B" />
+                <Bar dataKey="aprobada" name="Aprobadas" stackId="a" fill="#3B82F6" />
+                <Bar dataKey="entregada" name="Entregadas" stackId="a" fill="#16A34A" />
+                <Bar dataKey="rechazada" name="Rechazadas" stackId="a" fill="#DC2626" radius={[6, 6, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
           </div>
 
           <div className="bg-white border border-black/5 rounded-2xl shadow-sm p-4 animate-fade-in-up">
