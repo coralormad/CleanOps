@@ -67,7 +67,7 @@ Out-of-geofence check-ins aren't blocked, just flagged (`dentro_del_radio: false
 
 ### Notifications
 
-`notificaciones` rows have a `destino` of `'staff'` or `'empleada_especifica'` (+ `destinatario_id`). `notificarStaff`/`notificarEmpleada` (`lib/notificaciones.ts`) insert them; `useNotificaciones.ts` reads them scoped by role and exposes `marcarLeida`/`marcarTodasLeidas`. `NotificationBell.tsx` is the shared UI entry point for both layouts.
+`notificaciones` rows have a `destino` of `'staff'` or `'empleada_especifica'` (+ `destinatario_id`). `notificarStaff`/`notificarEmpleada` (`lib/notificaciones.ts`) insert them; `useNotificaciones.ts` reads them scoped by role and exposes `marcarLeida`/`marcarTodasLeidas`. `NotificationBell.tsx` is the shared UI entry point for both layouts. Its dropdown has *Todas* / *Reposición* filters (Reposición = notifications whose `enlace` contains `reposicion`, with its own unread count; "mark all read" acts only on the visible ones).
 
 ### Privileged operations go through the Edge Function
 
