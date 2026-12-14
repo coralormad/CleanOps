@@ -16,7 +16,7 @@ export interface TurnoConDetalle {
 interface NuevoTurno {
   empleadaId: string
   ubicacionId: string
-  diaSemana: number
+  diasSemana: number[]
   horaInicio: string
   horaFin: string
 }
@@ -53,22 +53,26 @@ export function useTurnos() {
       .eq('id', datos.ubicacionId)
       .single()
 
-    const { error } = await supabase.from('turnos').insert({
-      empleada_id: datos.empleadaId,
-      ubicacion_id: datos.ubicacionId,
-      dia_semana: datos.diaSemana,
-      hora_inicio: datos.horaInicio,
-      hora_fin: datos.horaFin,
-    })
+    // Un unico insert (atomico) con una fila por dia seleccionado
+    const { error } = await supabase.from('turnos').insert(
+      datos.diasSemana.map((dia) => ({
+        empleada_id: datos.empleadaId,
+        ubicacion_id: datos.ubicacionId,
+        dia_semana: dia,
+        hora_inicio: datos.horaInicio,
+        hora_fin: datos.horaFin,
+      })),
+    )
     setGuardando(false)
 
     if (error) return { ok: false, mensaje: 'Error al crear el turno: ' + error.message }
 
     const nombreUbicacion = ubicacion?.nombre ?? 'un edificio'
-    const mensajeAviso = 'Nuevo turno asignado: ' + DIAS[datos.diaSemana] + ' ' + datos.horaInicio.slice(0, 5) + '-' + datos.horaFin.slice(0, 5) + ' en ' + nombreUbicacion
+    const nombresDias = datos.diasSemana.map((d) => DIAS[d]).join(', ')
+    const mensajeAviso = (datos.diasSemana.length > 1 ? 'Nuevos turnos asignados: ' : 'Nuevo turno asignado: ') + nombresDias + ' ' + datos.horaInicio.slice(0, 5) + '-' + datos.horaFin.slice(0, 5) + ' en ' + nombreUbicacion
     notificarEmpleada(datos.empleadaId, mensajeAviso, '/horario')
     await cargar()
-    return { ok: true, mensaje: 'Turno creado correctamente' }
+    return { ok: true, mensaje: datos.diasSemana.length > 1 ? datos.diasSemana.length + ' turnos creados correctamente' : 'Turno creado correctamente' }
   }
 
   const eliminar = async (id: string) => {

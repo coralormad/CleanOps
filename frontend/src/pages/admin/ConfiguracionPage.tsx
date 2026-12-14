@@ -6,6 +6,7 @@ import { useEmpleadas } from '../../hooks/useEmpleadas'
 import { DireccionBuscador } from '../../components/DireccionBuscador'
 import { Skeleton } from '../../components/Skeleton'
 import { Alert } from '../../components/Alert'
+import SelectorDias from '../../components/SelectorDias'
 
 type Tab = 'ubicaciones' | 'turnos'
 
@@ -134,7 +135,7 @@ function FormNuevoTurno({ crear, guardando, onCreado }: { crear: ReturnType<type
   const { ubicaciones } = useUbicaciones()
   const [empleadaId, setEmpleadaId] = useState('')
   const [ubicacionId, setUbicacionId] = useState('')
-  const [diaSemana, setDiaSemana] = useState('1')
+  const [diasSemana, setDiasSemana] = useState<number[]>([1])
   const [horaInicio, setHoraInicio] = useState('09:00')
   const [horaFin, setHoraFin] = useState('11:00')
   const [error, setError] = useState<string | null>(null)
@@ -150,12 +151,17 @@ function FormNuevoTurno({ crear, guardando, onCreado }: { crear: ReturnType<type
       return
     }
 
+    if (diasSemana.length === 0) {
+      setError('Selecciona al menos un dia.')
+      return
+    }
+
     if (horaFin <= horaInicio) {
       setError('La hora de fin debe ser posterior a la hora de inicio.')
       return
     }
 
-    const resultado = await crear({ empleadaId, ubicacionId, diaSemana: parseInt(diaSemana, 10), horaInicio, horaFin })
+    const resultado = await crear({ empleadaId, ubicacionId, diasSemana, horaInicio, horaFin })
 
     if (!resultado.ok) {
       setError(resultado.mensaje)
@@ -179,9 +185,7 @@ function FormNuevoTurno({ crear, guardando, onCreado }: { crear: ReturnType<type
         {ubicaciones.map((u) => <option key={u.id} value={u.id}>{u.nombre}</option>)}
       </select>
 
-      <select value={diaSemana} onChange={(e) => setDiaSemana(e.target.value)} className="w-full border border-black/10 rounded-lg px-3 py-2 text-sm">
-        {DIAS_SEMANA.slice(1).map((dia, indice) => <option key={indice + 1} value={indice + 1}>{dia}</option>)}
-      </select>
+      <SelectorDias seleccionados={diasSemana} onChange={setDiasSemana} />
 
       <div className="grid grid-cols-2 gap-3">
         <div>
