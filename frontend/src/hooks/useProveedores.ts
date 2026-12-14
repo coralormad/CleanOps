@@ -12,6 +12,8 @@ export interface Proveedor {
   longitud: number | null
   web: string | null
   activo: boolean
+  gasto_envio: number
+  envio_gratis_desde: number | null
 }
 
 export interface NuevoProveedor {
@@ -21,6 +23,8 @@ export interface NuevoProveedor {
   latitud: number | null
   longitud: number | null
   web: string
+  gastoEnvio: number
+  envioGratisDesde: number | null
 }
 
 export function useProveedores() {
@@ -32,10 +36,18 @@ export function useProveedores() {
     setCargando(true)
     const { data, error } = await supabase
       .from('proveedores')
-      .select('id, nombre, tipo, direccion, latitud, longitud, web, activo')
+      .select('id, nombre, tipo, direccion, latitud, longitud, web, activo, gasto_envio, envio_gratis_desde')
       .order('nombre', { ascending: true })
 
-    if (!error && data) setProveedores(data as Proveedor[])
+    if (!error && data) {
+      setProveedores(
+        data.map((p) => ({
+          ...p,
+          gasto_envio: Number(p.gasto_envio),
+          envio_gratis_desde: p.envio_gratis_desde == null ? null : Number(p.envio_gratis_desde),
+        })) as Proveedor[],
+      )
+    }
     setCargando(false)
   }, [])
 
@@ -52,6 +64,8 @@ export function useProveedores() {
       latitud: datos.latitud,
       longitud: datos.longitud,
       web: datos.web.trim() || null,
+      gasto_envio: datos.tipo === 'online' ? datos.gastoEnvio : 0,
+      envio_gratis_desde: datos.tipo === 'online' ? datos.envioGratisDesde : null,
     })
     setGuardando(false)
 

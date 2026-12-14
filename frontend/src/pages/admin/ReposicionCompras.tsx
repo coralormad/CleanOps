@@ -7,7 +7,7 @@ import { useUbicaciones } from '../../hooks/useUbicaciones'
 import { Alert } from '../../components/Alert'
 import { Skeleton } from '../../components/Skeleton'
 import { DireccionBuscador } from '../../components/DireccionBuscador'
-import { calcularRuta, ordenarParadas, type Punto, type RutaCalculada } from '../../lib/rutaCompra'
+import { calcularRuta, optimizarCompra, type Punto, type RutaCalculada } from '../../lib/rutaCompra'
 
 const MapaRuta = lazy(() => import('../../components/MapaRuta'))
 
@@ -108,6 +108,8 @@ export function TabProveedores() {
   const [nombre, setNombre] = useState('')
   const [tipo, setTipo] = useState<TipoProveedor>('tienda')
   const [web, setWeb] = useState('')
+  const [gastoEnvio, setGastoEnvio] = useState('')
+  const [envioGratis, setEnvioGratis] = useState('')
   const [direccion, setDireccion] = useState({ texto: '', lat: 0, lon: 0 })
   const [claveBuscador, setClaveBuscador] = useState(0)
   const [mensaje, setMensaje] = useState<{ ok: boolean; texto: string } | null>(null)
@@ -119,15 +121,23 @@ export function TabProveedores() {
       setMensaje({ ok: false, texto: 'Selecciona una dirección para poder situarlo en el mapa.' })
       return
     }
+    const gasto = Number(gastoEnvio.replace(',', '.')) || 0
+    const gratis = Number(envioGratis.replace(',', '.')) || 0
+    if (gasto < 0 || gratis < 0) {
+      setMensaje({ ok: false, texto: 'Los importes de envío no pueden ser negativos.' })
+      return
+    }
     const res = await crear({
       nombre, tipo, web,
+      gastoEnvio: gasto,
+      envioGratisDesde: gratis > 0 ? gratis : null,
       direccion: direccion.texto,
       latitud: conDireccion ? direccion.lat : null,
       longitud: conDireccion ? direccion.lon : null,
     })
     setMensaje({ ok: res.ok, texto: res.mensaje })
     if (res.ok) {
-      setNombre(''); setWeb(''); setDireccion({ texto: '', lat: 0, lon: 0 }); setClaveBuscador((k) => k + 1)
+      setNombre(''); setWeb(''); setGastoEnvio(''); setEnvioGratis(''); setDireccion({ texto: '', lat: 0, lon: 0 }); setClaveBuscador((k) => k + 1)
     }
   }
 
@@ -148,6 +158,18 @@ export function TabProveedores() {
             onSeleccionar={(texto, lat, lon) => setDireccion({ texto, lat, lon })}
           />
         )}
+        {tipo === 'online' && (
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="text-xs text-muted block mb-1">Gasto de envío (€)</label>
+              <input type="text" inputMode="decimal" placeholder="0" value={gastoEnvio} onChange={(e) => setGastoEnvio(e.target.value)} className={CAMPO} />
+            </div>
+            <div>
+              <label className="text-xs text-muted block mb-1">Envío gratis desde (€)</label>
+              <input type="text" inputMode="decimal" placeholder="Sin umbral" value={envioGratis} onChange={(e) => setEnvioGratis(e.target.value)} className={CAMPO} />
+            </div>
+          </div>
+        )}
         <input type="url" placeholder="Web (opcional)" value={web} onChange={(e) => setWeb(e.target.value)} className={CAMPO} />
         {mensaje && <Alert type={mensaje.ok ? 'success' : 'error'}>{mensaje.texto}</Alert>}
         <button type="submit" disabled={guardando} className="bg-primary text-white rounded-lg px-4 py-2 text-sm font-medium disabled:opacity-50 flex items-center gap-2">
@@ -164,7 +186,7 @@ export function TabProveedores() {
               <p className={`text-sm font-medium truncate flex items-center gap-1.5 ${p.activo ? 'text-ink' : 'text-muted line-through'}`}>
                 {p.tipo === 'online' ? <Globe size={13} /> : <Store size={13} />} {p.nombre}
               </p>
-              <p className="text-xs text-muted truncate capitalize">{p.tipo}{p.direccion ? ' · ' + p.direccion : ''}</p>
+              <p className="text-xs text-muted truncate capitalize">{p.tipo}{p.direccion ? ' · ' + p.direccion : ''}{p.tipo === 'online' ? ' · envío ' + euros(p.gasto_envio) + (p.envio_gratis_desde ? ', gratis desde ' + euros(p.envio_gratis_desde) : '') : ''}</p>
             </div>
             <button onClick={() => alternarActivo(p.id, !p.activo)} className={`text-xs px-3 py-1.5 rounded-full font-medium shrink-0 ${p.activo ? 'bg-success-bg text-success' : 'bg-black/5 text-muted'}`}>
               {p.activo ? 'Activo' : 'Inactivo'}
@@ -184,6 +206,7 @@ export function TabRuta() {
 
   const [origenId, setOrigenId] = useState('')
   const [elegidos, setElegidos] = useState<string[]>([])
+  const [costeKm, setCosteKm] = useState('0.30')
   const [ruta, setRuta] = useState<RutaCalculada | null>(null)
 
   const origen: Punto | null = useMemo(() => {
@@ -191,31 +214,27 @@ export function TabRuta() {
     return u ? { id: u.id, nombre: u.nombre, latitud: u.latitud, longitud: u.longitud } : null
   }, [ubicaciones, origenId])
 
-  // Para cada producto elegido, el proveedor activo más barato.
-  const plan = useMemo(() => {
-    return elegidos.flatMap((productoId) => {
-      const candidatos = precios
-        .filter((p) => p.producto_id === productoId && p.cantidad_minima === 0)
-        .map((p) => ({ precio: p.precio, proveedor: proveedores.find((v) => v.id === p.proveedor_id && v.activo) }))
-        .filter((c): c is { precio: number; proveedor: NonNullable<typeof c.proveedor> } => !!c.proveedor)
-        .sort((a, b) => a.precio - b.precio)
-      const producto = productos.find((p) => p.id === productoId)
-      return candidatos.length && producto ? [{ producto, ...candidatos[0] }] : []
-    })
-  }, [elegidos, precios, proveedores, productos])
+  const costePorKm = Math.max(0, Number(costeKm.replace(',', '.')) || 0)
 
-  const total = plan.reduce((suma, l) => suma + l.precio, 0)
+  const resultado = useMemo(() => {
+    if (!origen || elegidos.length === 0) return null
+    return optimizarCompra(
+      origen,
+      elegidos,
+      // La ruta usa el precio base; los tramos por volumen se valoran en Precios
+      precios.filter((p) => p.cantidad_minima === 0).map((p) => ({ productoId: p.producto_id, proveedorId: p.proveedor_id, precio: p.precio })),
+      proveedores.filter((p) => p.activo).map((p) => ({
+        id: p.id, nombre: p.nombre, latitud: p.latitud, longitud: p.longitud,
+        gastoEnvio: p.gasto_envio, envioGratisDesde: p.envio_gratis_desde,
+      })),
+      costePorKm,
+    )
+  }, [origen, elegidos, precios, proveedores, costePorKm])
 
-  const paradas = useMemo(() => {
-    if (!origen) return []
-    const unicas = new Map<string, Punto>()
-    for (const l of plan) {
-      if (l.proveedor.latitud != null && l.proveedor.longitud != null) {
-        unicas.set(l.proveedor.id, { id: l.proveedor.id, nombre: l.proveedor.nombre, latitud: l.proveedor.latitud, longitud: l.proveedor.longitud })
-      }
-    }
-    return ordenarParadas(origen, [...unicas.values()])
-  }, [origen, plan])
+  const plan = resultado?.optimo ?? null
+  const base = resultado?.masBarato ?? null
+  const paradas = useMemo(() => plan?.paradas ?? [], [plan])
+  const ahorroNeto = plan && base ? base.costeTotal - plan.costeTotal : 0
 
   useEffect(() => {
     if (!origen || paradas.length === 0) return
@@ -231,6 +250,9 @@ export function TabRuta() {
     .map((p) => ({ id: p.id, nombre: p.nombre, latitud: p.latitud as number, longitud: p.longitud as number }))
 
   const alternar = (id: string) => setElegidos((e) => (e.includes(id) ? e.filter((x) => x !== id) : [...e, id]))
+  const nombreProveedor = (id: string) => proveedores.find((p) => p.id === id)
+  const nombreProducto = (id: string) => productos.find((p) => p.id === id)?.nombre ?? ''
+  const km = (m: number) => (m / 1000).toFixed(1) + ' km'
 
   return (
     <div className="grid gap-4 lg:grid-cols-[360px_1fr]">
@@ -242,6 +264,12 @@ export function TabRuta() {
             {ubicaciones.map((u) => <option key={u.id} value={u.id}>{u.nombre}</option>)}
           </select>
 
+          <div>
+            <label className="text-xs text-muted block mb-1">Coste del desplazamiento (€/km)</label>
+            <input type="text" inputMode="decimal" value={costeKm} onChange={(e) => setCosteKm(e.target.value)} className={CAMPO} />
+            <p className="text-xs text-muted mt-1">Con 0 se elige siempre el precio más bajo, sin mirar la distancia.</p>
+          </div>
+
           <p className="text-xs text-muted">Productos a comprar</p>
           <div className="max-h-52 overflow-y-auto space-y-1">
             {productos.map((p) => (
@@ -252,31 +280,69 @@ export function TabRuta() {
           </div>
         </div>
 
-        {plan.length > 0 && (
+        {plan && (
           <div className="bg-white border border-black/5 rounded-2xl shadow-sm divide-y divide-black/5">
-            {plan.map((l) => (
-              <div key={l.producto.id} className="flex items-center justify-between gap-2 px-5 py-2.5 text-sm">
-                <div className="min-w-0">
-                  <p className="text-ink truncate">{l.producto.nombre}</p>
-                  <p className="text-xs text-muted truncate">{l.proveedor.nombre}{l.proveedor.latitud == null ? ' (online, sin parada)' : ''}</p>
+            {plan.lineas.map((l) => {
+              const prov = nombreProveedor(l.proveedorId)
+              return (
+                <div key={l.productoId} className="flex items-center justify-between gap-2 px-5 py-2.5 text-sm">
+                  <div className="min-w-0">
+                    <p className="text-ink truncate">{nombreProducto(l.productoId)}</p>
+                    <p className="text-xs text-muted truncate">{prov?.nombre}{prov?.latitud == null ? ' (pedido online)' : ''}</p>
+                  </div>
+                  <span className="font-medium text-ink shrink-0">{euros(l.precio)}</span>
                 </div>
-                <span className="font-medium text-ink shrink-0">{euros(l.precio)}</span>
-              </div>
-            ))}
-            <div className="flex items-center justify-between px-5 py-3 text-sm font-semibold text-ink">
-              <span>Total (más barato)</span><span>{euros(total)}</span>
+              )
+            })}
+            <div className="px-5 py-3 text-sm space-y-1">
+              <div className="flex justify-between text-muted"><span>Productos</span><span>{euros(plan.precioTotal)}</span></div>
+              {plan.envioTotal > 0 && <div className="flex justify-between text-muted"><span>Envío online</span><span>{euros(plan.envioTotal)}</span></div>}
+              <div className="flex justify-between text-muted"><span>Desplazamiento ({km(plan.distanciaMetros)})</span><span>{euros(plan.costeViaje)}</span></div>
+              <div className="flex justify-between font-semibold text-ink"><span>Coste total</span><span>{euros(plan.costeTotal)}</span></div>
             </div>
           </div>
         )}
 
-        {ruta && paradas.length > 0 && origen && (
-          <Alert type={ruta.porCarretera ? 'info' : 'warning'}>
-            {paradas.length} parada{paradas.length > 1 ? 's' : ''} · {(ruta.distanciaMetros / 1000).toFixed(1)} km
-            {ruta.porCarretera ? '' : ' (en línea recta, sin servicio de rutas)'}
+        {plan && (
+          plan.paradas.length === 0
+            ? <Alert type="success">No hace falta ir: se puede pedir todo online{plan.pedidosOnline.length > 0 ? ' (' + plan.pedidosOnline.map((o) => nombreProveedor(o.proveedorId)?.nombre).join(', ') + ')' : ''}.</Alert>
+            : <Alert type="info">Hay que ir a {plan.paradas.length} tienda{plan.paradas.length > 1 ? 's' : ''}{plan.pedidosOnline.length > 0 ? ' y pedir online el resto' : ''}.</Alert>
+        )}
+        {plan && plan.pedidosOnline.filter((o) => o.faltaParaEnvioGratis != null && o.faltaParaEnvioGratis <= 15).map((o) => (
+          <Alert key={o.proveedorId} type="warning">
+            Te faltan {euros(o.faltaParaEnvioGratis as number)} en {nombreProveedor(o.proveedorId)?.nombre} para envío gratis.
+          </Alert>
+        ))}
+        {resultado && plan && (resultado.soloPresencial || resultado.soloOnline) && (
+          <div className="bg-white border border-black/5 rounded-2xl shadow-sm divide-y divide-black/5 text-sm">
+            {[
+              { etiqueta: 'Plan elegido', coste: plan.costeTotal },
+              ...(resultado.soloPresencial ? [{ etiqueta: 'Solo ir a tiendas', coste: resultado.soloPresencial.costeTotal }] : []),
+              ...(resultado.soloOnline ? [{ etiqueta: 'Solo pedido online', coste: resultado.soloOnline.costeTotal }] : []),
+            ].map((f) => (
+              <div key={f.etiqueta} className="flex justify-between px-5 py-2.5 text-ink">
+                <span>{f.etiqueta}</span><span className="font-medium">{euros(f.coste)}</span>
+              </div>
+            ))}
+          </div>
+        )}
+        {plan && base && ahorroNeto > 0.005 && (
+          <Alert type="success">
+            Ahorras {euros(ahorroNeto)} frente a comprar cada producto en su proveedor más barato
+            (costaría {euros(base.costeTotal)}).
           </Alert>
         )}
-        {elegidos.length > 0 && plan.length < elegidos.length && (
-          <Alert type="warning">Algún producto no tiene precio registrado en proveedores activos.</Alert>
+        {plan && base && ahorroNeto <= 0.005 && plan.paradas.length > 0 && (
+          <Alert type="info">Con este coste por km, comprar cada producto en su proveedor más barato ya es lo óptimo.</Alert>
+        )}
+        {ruta && paradas.length > 0 && origen && !ruta.porCarretera && (
+          <Alert type="warning">Ruta dibujada en línea recta (sin servicio de rutas).</Alert>
+        )}
+        {resultado && resultado.sinPrecio.length > 0 && (
+          <Alert type="warning">Sin precio en proveedores activos: {resultado.sinPrecio.map(nombreProducto).join(', ')}.</Alert>
+        )}
+        {resultado?.truncado && (
+          <Alert type="info">Hay muchos proveedores: se han considerado los 12 más cercanos al portal.</Alert>
         )}
       </div>
 
