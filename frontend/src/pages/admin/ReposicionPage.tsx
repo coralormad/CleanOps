@@ -5,18 +5,13 @@ import { useReposiciones, type EstadoReposicion } from '../../hooks/useReposicio
 import { Skeleton } from '../../components/Skeleton'
 import { Alert } from '../../components/Alert'
 import { Modal } from '../../components/Modal'
+import { badgeEstadoReposicion } from '../../lib/formato'
 
 type Tab = 'solicitudes' | 'productos'
 type Filtro = 'todas' | EstadoReposicion
 
 const FILTROS: Filtro[] = ['todas', 'pendiente', 'aprobada', 'entregada', 'rechazada']
 const INPUT = 'w-full border border-black/10 rounded-lg px-3 py-2 text-sm transition-shadow focus:outline-none focus:ring-2 focus:ring-primary/30'
-
-function badgeEstado(estado: EstadoReposicion) {
-  if (estado === 'aprobada' || estado === 'entregada') return 'bg-success-bg text-success'
-  if (estado === 'rechazada') return 'bg-danger-bg text-danger'
-  return 'bg-warning-bg text-warning'
-}
 
 function TabSolicitudes() {
   const { reposiciones, cargando, cambiarEstado } = useReposiciones()
@@ -62,7 +57,7 @@ function TabSolicitudes() {
             <p className="font-medium text-ink text-sm">
               {r.cantidad} {r.productos?.unidad ?? 'ud.'} · {r.productos?.nombre ?? 'Producto eliminado'}
             </p>
-            <span className={`text-xs px-2.5 py-1 rounded-full font-medium shrink-0 ${badgeEstado(r.estado)}`}>{r.estado}</span>
+            <span className={`text-xs px-2.5 py-1 rounded-full font-medium shrink-0 ${badgeEstadoReposicion(r.estado)}`}>{r.estado}</span>
           </div>
           <p className="text-xs text-muted flex flex-wrap items-center gap-x-4 gap-y-1">
             <span className="flex items-center gap-1.5"><User size={12} /> {r.empleadas?.nombre_completo ?? 'Empleada desconocida'}</span>

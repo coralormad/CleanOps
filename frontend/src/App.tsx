@@ -14,6 +14,7 @@ import { EmployeeLayout } from './layout/EmployeeLayout'
 import { FicharPage } from './pages/employee/FicharPage'
 import { HorarioPage } from './pages/employee/HorarioPage'
 import { HistorialPage } from './pages/employee/HistorialPage'
+import { ReposicionEmpleadaPage } from './pages/employee/ReposicionPage'
 import { JustificantesPage } from './pages/employee/JustificantesPage'
 
 export default function App() {
@@ -36,6 +37,7 @@ export default function App() {
             <Route path="horario" element={<HorarioPage />} />
             <Route path="historial" element={<HistorialPage />} />
             <Route path="justificantes" element={<JustificantesPage />} />
+            <Route path="reposicion" element={<ReposicionEmpleadaPage />} />
           </Route>
 
           <Route
