@@ -3,6 +3,7 @@ import { useAuth } from '../../hooks/useAuth'
 import { useCheckIn } from '../../hooks/useCheckIn'
 import { QRScanner } from '../../components/QRScanner'
 import { Alert } from '../../components/Alert'
+import { ResumenReposicion } from '../../components/ResumenReposicion'
 import { CuestionarioSalidaModal } from '../../components/CuestionarioSalidaModal'
 import { useCuestionarioSalida, type ProductoCuestionario } from '../../hooks/useCuestionarioSalida'
 import type { RespuestaCuestionario } from '../../lib/offlineQueue'
@@ -109,6 +110,8 @@ export function FicharPage() {
 
         {mensaje && <Alert type={exito ? 'success' : 'error'}>{mensaje}</Alert>}
       </div>
+
+      <ResumenReposicion />
 
       {cuestionarioPendiente && (
         <CuestionarioSalidaModal
