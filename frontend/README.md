@@ -1,3 +1,44 @@
+# Vite Control - Fichaje (CleanOps)
+
+PWA en español para el control horario de equipos de limpieza: fichaje por QR con geovalla y foto, turnos, justificantes, informes y reposición de productos. Frontend en Vite + React + TypeScript + Tailwind v4; backend en Supabase (Postgres, Auth, Storage y una Edge Function). Guía técnica para desarrolladores en `../CLAUDE.md`.
+
+## Puesta en marcha
+
+```bash
+cd frontend
+npm install
+npm run dev     # servidor de desarrollo
+npm run build   # tsc -b && vite build
+npm run lint
+```
+
+Variables en `frontend/.env.local`: `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY`.
+
+## Reposición de productos
+
+Las empleadas solicitan productos por portal y el equipo de gestión decide qué comprar y dónde.
+
+- **Empleadas** (`/reposicion`): formulario de solicitud (producto, portal, cantidad, notas) e historial con el estado de cada petición.
+- **Administración** (`/admin/reposicion`):
+  - **Solicitudes**: aprobar, marcar como entregada o rechazar; avisa a la empleada y se exporta a CSV.
+  - **Productos**: alta, edición y activación del catálogo.
+  - **Comparativo**: precio de cada producto por proveedor, con el más barato resaltado y el ahorro posible.
+  - **Proveedores**: alta manual (tienda, mayorista u online). Los online llevan gasto de envío y envío gratis desde un importe.
+  - **Ruta de compra**: eliges portal de salida, productos y coste por km (0,30 €/km por defecto). La app decide a qué proveedores comprar minimizando precio + envíos + desplazamiento ida y vuelta, reparte la compra para alcanzar el envío gratis cuando compensa, dibuja la ruta en el mapa y dice si hay que ir o basta con pedir online. La ruta usa el servicio público OSRM y, si falla, se dibuja en línea recta.
+
+### Base de datos
+
+El esquema de Reposición no se aplica solo: ejecuta los scripts, en este orden, en el SQL Editor de Supabase (son idempotentes):
+
+1. `docs/reposicion.sql`: productos y solicitudes, con RLS.
+2. `docs/reposicion_proveedores.sql`: proveedores y precios (incluye datos de prueba "(Prueba)" y cómo borrarlos).
+3. `docs/reposicion_proveedores_online.sql`: gastos de envío de proveedores online.
+4. `supabase/sql/fase3_proveedores_precios.sql`: descuentos por volumen y rangos de precio.
+
+Las empleadas solo ven sus propias solicitudes; proveedores y precios son solo para supervisión y gerencia.
+
+---
+
 # React + TypeScript + Vite
 
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
