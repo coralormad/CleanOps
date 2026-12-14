@@ -9,10 +9,11 @@ import { useAuth } from '../../hooks/useAuth'
 import { descargarExcel } from '../../lib/excelExport'
 import { formatearFechaHora, formatearHoras, badgeEstadoReposicion } from '../../lib/formato'
 import { filtrarPorFechas, resumir, agruparPorProducto, agruparPorPortal, agruparPorEmpleada, agruparPorSemana } from '../../lib/informeReposicion'
+import { TabRentabilidad } from './InformesRentabilidad'
 import { Skeleton } from '../../components/Skeleton'
 import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Tooltip, Legend } from 'recharts'
 
-type Tab = 'horas' | 'asistencia' | 'fueraRadio' | 'justificantes' | 'reposicion'
+type Tab = 'horas' | 'asistencia' | 'fueraRadio' | 'justificantes' | 'reposicion' | 'rentabilidad'
 
 function fechaHaceDias(dias: number): string {
   const d = new Date()
@@ -563,6 +564,7 @@ export function InformesPage() {
     { id: 'fueraRadio', label: 'Fuera de radio' },
     { id: 'justificantes', label: 'Justificantes' },
     { id: 'reposicion', label: 'Reposición' },
+    { id: 'rentabilidad', label: 'Rentabilidad' },
   ]
 
   return (
@@ -580,6 +582,7 @@ export function InformesPage() {
       {tab === 'fueraRadio' && <TabFueraDeRadio />}
       {tab === 'justificantes' && <TabJustificantes />}
       {tab === 'reposicion' && <TabReposicion />}
+      {tab === 'rentabilidad' && <TabRentabilidad />}
     </div>
   )
 }
