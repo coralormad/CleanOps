@@ -8,8 +8,9 @@ import { useConsumoMensual, DIAS_CONSUMO } from '../../hooks/useConsumoMensual'
 import { evaluarProducto, rangoDePrecio, formatoEuros, type EvaluacionProducto } from '../../lib/comparativaPrecios'
 import { Alert } from '../../components/Alert'
 import { Skeleton } from '../../components/Skeleton'
+import { TabReposicionPrecios } from './PreciosReposicion'
 
-type Tab = 'comparativa' | 'rangos'
+type Tab = 'comparativa' | 'rangos' | 'reposicion'
 type Resultado = { ok: boolean; mensaje: string }
 
 const INPUT = 'w-full border border-black/10 rounded-lg px-3 py-2 text-sm transition-shadow focus:outline-none focus:ring-2 focus:ring-primary/30'
@@ -173,6 +174,7 @@ function TabRangos() {
 const TABS: { id: Tab; etiqueta: string }[] = [
   { id: 'comparativa', etiqueta: 'Comparativa' },
   { id: 'rangos', etiqueta: 'Rangos' },
+  { id: 'reposicion', etiqueta: 'Reposición' },
 ]
 
 export function PreciosPage() {
@@ -189,6 +191,7 @@ export function PreciosPage() {
       </div>
       {tab === 'comparativa' && <TabComparativa />}
       {tab === 'rangos' && <TabRangos />}
+      {tab === 'reposicion' && <TabReposicionPrecios />}
     </div>
   )
 }

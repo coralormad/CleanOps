@@ -7,6 +7,7 @@ export type EstadoReposicion = 'pendiente' | 'aprobada' | 'entregada' | 'rechaza
 export interface ReposicionConDetalle {
   id: string
   empleada_id: string
+  producto_id?: string // solo en la vista de staff
   cantidad: number
   estado: EstadoReposicion
   notas: string | null
@@ -18,7 +19,7 @@ export interface ReposicionConDetalle {
 }
 
 const SELECT_DETALLE =
-  'id, empleada_id, cantidad, estado, notas, created_at, resuelta_at, productos ( nombre, unidad ), ubicaciones_portales ( nombre ), empleadas ( nombre_completo )'
+  'id, empleada_id, producto_id, cantidad, estado, notas, created_at, resuelta_at, productos ( nombre, unidad ), ubicaciones_portales ( nombre ), empleadas ( nombre_completo )'
 
 // Vista de staff: todas las solicitudes de reposición.
 export function useReposiciones() {
