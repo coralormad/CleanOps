@@ -88,6 +88,7 @@ Cleaning staff request supplies per site; admins manage the catalogue, compare s
 - **Fichajes** (`pages/admin/FichajesPage.tsx`, tab *Reposición* in `FichajesReposicion.tsx`): date and site filters, solicitudes per site next to the number of fichajes in the same period, and the request detail; reuses `useReposiciones` + `useAdminFichajes`.
 - **Solicitudes** (`pages/admin/SolicitudesPage.tsx`, tab *Reposición* in `SolicitudesReposicion.tsx`): quick approval inbox (state filter, default pendientes; approve/reject/mark delivered via `useReposiciones.cambiarEstado`) with a link to `/admin/reposicion` for catalogue and CSV export.
 - **Configuración** (`pages/admin/ConfiguracionPage.tsx`, tab *Reposición* in `ConfiguracionReposicion.tsx`): read-only summary (active/inactive products, link to `/admin/reposicion`), products assigned per building with `ProductosEdificioModal` to edit them, and the SQL script order. No Reposición settings are persisted (e.g. `costePorKm` stays a field in the route planner).
+- **Precios** (`pages/admin/PreciosPage.tsx`, tab *Reposición* in `PreciosReposicion.tsx`): approved/delivered requests of the last 30 days valued with `evaluarProducto` (volume tiers applied using the requested units as consumption): best supplier, unit price and estimated cost per product, a total, and a warning for products without a loaded price. `useReposiciones` (staff) now also selects `producto_id`.
 
 ### Reports/exports
 
