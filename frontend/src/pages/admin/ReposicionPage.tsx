@@ -1,11 +1,12 @@
 import { useState, type FormEvent } from 'react'
-import { MapPin, Pencil, Plus, User } from 'lucide-react'
+import { Download, MapPin, Pencil, Plus, User } from 'lucide-react'
 import { useProductos, type Producto } from '../../hooks/useProductos'
 import { useReposiciones, type EstadoReposicion } from '../../hooks/useReposiciones'
 import { Skeleton } from '../../components/Skeleton'
 import { Alert } from '../../components/Alert'
 import { Modal } from '../../components/Modal'
 import { badgeEstadoReposicion } from '../../lib/formato'
+import { descargarCSV } from '../../lib/csvExport'
 
 type Tab = 'solicitudes' | 'productos'
 type Filtro = 'todas' | EstadoReposicion
@@ -25,9 +26,28 @@ function TabSolicitudes() {
     setError(res.ok ? '' : res.mensaje)
   }
 
+  // Evita que Excel interprete texto libre como fórmula (=, +, -, @).
+  const seguro = (texto: string) => (/^[=+\-@]/.test(texto) ? "'" + texto : texto)
+
+  const exportar = () => {
+    descargarCSV(
+      'reposiciones_' + filtro + '_' + new Date().toISOString().slice(0, 10) + '.csv',
+      visibles.map((r) => ({
+        Fecha: new Date(r.created_at).toLocaleDateString('es-ES'),
+        Empleada: seguro(r.empleadas?.nombre_completo ?? ''),
+        Portal: seguro(r.ubicaciones_portales?.nombre ?? ''),
+        Producto: seguro(r.productos?.nombre ?? ''),
+        Cantidad: r.cantidad,
+        Unidad: seguro(r.productos?.unidad ?? ''),
+        Estado: r.estado,
+        Notas: seguro(r.notas ?? ''),
+      })),
+    )
+  }
+
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         {FILTROS.map((f) => (
           <button
             key={f}
@@ -37,6 +57,9 @@ function TabSolicitudes() {
             {f}
           </button>
         ))}
+        <button onClick={exportar} disabled={visibles.length === 0} className="ml-auto flex items-center gap-2 text-xs bg-primary text-white rounded-lg px-3 py-2 font-medium transition-all hover:scale-[1.03] disabled:opacity-50">
+          <Download size={13} /> Exportar CSV
+        </button>
       </div>
 
       {error && <Alert type="error">{error}</Alert>}
