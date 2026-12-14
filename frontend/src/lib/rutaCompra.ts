@@ -121,6 +121,8 @@ function distanciaRuta(origen: Punto, paradas: Punto[]): number {
     total += haversineDistanceMeters(actual.latitud, actual.longitud, p.latitud, p.longitud)
     actual = p
   }
+  // Vuelta al portal de salida (solo si hay alguna parada).
+  if (paradas.length > 0) total += haversineDistanceMeters(actual.latitud, actual.longitud, origen.latitud, origen.longitud)
   return total
 }
 

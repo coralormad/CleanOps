@@ -239,7 +239,7 @@ export function TabRuta() {
   useEffect(() => {
     if (!origen || paradas.length === 0) return
     let vigente = true
-    calcularRuta([origen, ...paradas]).then((r) => { if (vigente) setRuta(r) })
+    calcularRuta([origen, ...paradas, origen]).then((r) => { if (vigente) setRuta(r) })
     return () => { vigente = false }
   }, [origen, paradas])
 
@@ -297,7 +297,7 @@ export function TabRuta() {
             <div className="px-5 py-3 text-sm space-y-1">
               <div className="flex justify-between text-muted"><span>Productos</span><span>{euros(plan.precioTotal)}</span></div>
               {plan.envioTotal > 0 && <div className="flex justify-between text-muted"><span>Envío online</span><span>{euros(plan.envioTotal)}</span></div>}
-              <div className="flex justify-between text-muted"><span>Desplazamiento ({km(plan.distanciaMetros)})</span><span>{euros(plan.costeViaje)}</span></div>
+              <div className="flex justify-between text-muted"><span>Desplazamiento ida y vuelta ({km(plan.distanciaMetros)})</span><span>{euros(plan.costeViaje)}</span></div>
               <div className="flex justify-between font-semibold text-ink"><span>Coste total</span><span>{euros(plan.costeTotal)}</span></div>
             </div>
           </div>
