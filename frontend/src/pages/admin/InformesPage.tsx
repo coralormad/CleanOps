@@ -6,7 +6,7 @@ import { useAdminJustificantes } from '../../hooks/useAdminJustificantes'
 import { useTurnos } from '../../hooks/useTurnos'
 import { useReposiciones } from '../../hooks/useReposiciones'
 import { useAuth } from '../../hooks/useAuth'
-import { descargarExcel } from '../../lib/excelExport'
+import { descargarHojas } from '../../lib/exportarHojas'
 import { formatearFechaHora, formatearHoras, badgeEstadoReposicion } from '../../lib/formato'
 import { filtrarPorFechas, resumir, agruparPorProducto, agruparPorPortal, agruparPorEmpleada, agruparPorSemana } from '../../lib/informeReposicion'
 import { Skeleton } from '../../components/Skeleton'
@@ -100,7 +100,7 @@ function TabHoras() {
     .sort((a, b) => b.asignadas - a.asignadas)
 
   const exportar = () => {
-    descargarExcel('horas-trabajadas.xlsx', [{
+    descargarHojas('horas-trabajadas', [{
       nombre: 'Horas trabajadas',
       filas: turnos.map((t) => ({ Empleada: t.empleadaNombre, Edificio: t.ubicacionNombre, Entrada: formatearFechaHora(t.entrada), Salida: formatearFechaHora(t.salida), 'Horas (decimal)': t.horas ?? '' })),
     }])
@@ -111,7 +111,7 @@ function TabHoras() {
       <div className="bg-white border border-black/5 rounded-2xl shadow-sm p-4 flex justify-between items-end flex-wrap gap-3">
         <FiltroFechas desde={desde} hasta={hasta} onDesde={setDesde} onHasta={setHasta} />
         <button onClick={exportar} disabled={turnos.length === 0} className="flex items-center gap-2 text-xs bg-primary text-white rounded-lg px-3 py-2 font-medium transition-all hover:scale-[1.03]">
-          <Download size={14} /> Exportar Excel
+          <Download size={14} /> Exportar CSV
         </button>
       </div>
 
@@ -188,7 +188,7 @@ function TabAsistencia() {
   const ordenados = [...turnos].sort((a, b) => a.ubicacionNombre.localeCompare(b.ubicacionNombre) || new Date(b.entrada).getTime() - new Date(a.entrada).getTime())
 
   const exportar = () => {
-    descargarExcel('asistencia-por-edificio.xlsx', [{
+    descargarHojas('asistencia-por-edificio', [{
       nombre: 'Asistencia por edificio',
       filas: ordenados.map((t) => ({ Edificio: t.ubicacionNombre, Empleada: t.empleadaNombre, Entrada: formatearFechaHora(t.entrada), Salida: formatearFechaHora(t.salida), 'Horas (decimal)': t.horas ?? '' })),
     }])
@@ -199,7 +199,7 @@ function TabAsistencia() {
       <div className="bg-white border border-black/5 rounded-2xl shadow-sm p-4 flex justify-between items-end flex-wrap gap-3">
         <FiltroFechas desde={desde} hasta={hasta} onDesde={setDesde} onHasta={setHasta} />
         <button onClick={exportar} disabled={ordenados.length === 0} className="flex items-center gap-2 text-xs bg-primary text-white rounded-lg px-3 py-2 font-medium transition-all hover:scale-[1.03]">
-          <Download size={14} /> Exportar Excel
+          <Download size={14} /> Exportar CSV
         </button>
       </div>
 
@@ -255,7 +255,7 @@ function TabFueraDeRadio() {
   const { fichajes, cargando } = useInformeFueraDeRadio({ desde: desde + 'T00:00:00', hasta: hasta + 'T23:59:59' })
 
   const exportar = () => {
-    descargarExcel('fichajes-fuera-de-radio.xlsx', [{
+    descargarHojas('fichajes-fuera-de-radio', [{
       nombre: 'Fuera de radio',
       filas: fichajes.map((f) => ({ Empleada: f.empleadas?.nombre_completo ?? 'Desconocida', Edificio: f.ubicaciones_portales?.nombre ?? 'Edificio', Tipo: f.tipo, Fecha: formatearFechaHora(f.fecha_hora_dispositivo), 'Distancia (m)': f.distancia_metros ? Math.round(f.distancia_metros) : '' })),
     }])
@@ -266,7 +266,7 @@ function TabFueraDeRadio() {
       <div className="bg-white border border-black/5 rounded-2xl shadow-sm p-4 flex justify-between items-end flex-wrap gap-3">
         <FiltroFechas desde={desde} hasta={hasta} onDesde={setDesde} onHasta={setHasta} />
         <button onClick={exportar} disabled={fichajes.length === 0} className="flex items-center gap-2 text-xs bg-primary text-white rounded-lg px-3 py-2 font-medium transition-all hover:scale-[1.03]">
-          <Download size={14} /> Exportar Excel
+          <Download size={14} /> Exportar CSV
         </button>
       </div>
 
@@ -330,7 +330,7 @@ function TabJustificantes() {
   const filtrados = justificantes.filter((j) => j.fecha_fin >= desde && j.fecha_inicio <= hasta)
 
   const exportar = () => {
-    descargarExcel('justificantes.xlsx', [{
+    descargarHojas('justificantes', [{
       nombre: 'Justificantes',
       filas: filtrados.map((j) => ({ Empleada: j.empleadas?.nombre_completo ?? 'Desconocida', Tipo: j.tipo, Desde: j.fecha_inicio, Hasta: j.fecha_fin, Estado: j.estado, Motivo: j.motivo ?? '' })),
     }])
@@ -347,7 +347,7 @@ function TabJustificantes() {
       <div className="bg-white border border-black/5 rounded-2xl shadow-sm p-4 flex justify-between items-end flex-wrap gap-3">
         <FiltroFechas desde={desde} hasta={hasta} onDesde={setDesde} onHasta={setHasta} />
         <button onClick={exportar} disabled={filtrados.length === 0} className="flex items-center gap-2 text-xs bg-primary text-white rounded-lg px-3 py-2 font-medium transition-all hover:scale-[1.03]">
-          <Download size={14} /> Exportar Excel
+          <Download size={14} /> Exportar CSV
         </button>
       </div>
 
@@ -415,7 +415,7 @@ function TabReposicion() {
   const porSemana = agruparPorSemana(filtradas, desde, hasta)
 
   const exportar = () => {
-    descargarExcel('reposicion.xlsx', [
+    descargarHojas('reposicion', [
       { nombre: 'Por producto', filas: porProducto.map((p) => ({ Producto: p.nombre, Unidad: p.unidad, Solicitudes: p.solicitudes, Unidades: p.unidades })) },
       { nombre: 'Por semana', filas: porSemana.map((w) => ({ 'Semana (lunes)': w.semana, Pendientes: w.pendiente, Aprobadas: w.aprobada, Entregadas: w.entregada, Rechazadas: w.rechazada })) },
       { nombre: 'Por portal', filas: porPortal.map((p) => ({ Portal: p.nombre, Solicitudes: p.solicitudes, Pendientes: p.pendientes })) },
@@ -450,7 +450,7 @@ function TabReposicion() {
       <div className="bg-white border border-black/5 rounded-2xl shadow-sm p-4 flex justify-between items-end flex-wrap gap-3">
         <FiltroFechas desde={desde} hasta={hasta} onDesde={setDesde} onHasta={setHasta} />
         <button onClick={exportar} disabled={filtradas.length === 0} className="flex items-center gap-2 text-xs bg-primary text-white rounded-lg px-3 py-2 font-medium transition-all hover:scale-[1.03] disabled:opacity-50">
-          <Download size={14} /> Exportar Excel
+          <Download size={14} /> Exportar CSV
         </button>
       </div>
 
