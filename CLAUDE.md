@@ -90,6 +90,8 @@ Cleaning staff request supplies per site; admins manage the catalogue, compare s
 - **Configuración** (`pages/admin/ConfiguracionPage.tsx`, tab *Reposición* in `ConfiguracionReposicion.tsx`): read-only summary (active/inactive products, link to `/admin/reposicion`), products assigned per building with `ProductosEdificioModal` to edit them, and the SQL script order. No Reposición settings are persisted (e.g. `costePorKm` stays a field in the route planner).
 - **Precios** (`pages/admin/PreciosPage.tsx`, tab *Reposición* in `PreciosReposicion.tsx`): approved/delivered requests of the last 30 days valued with `evaluarProducto` (volume tiers applied using the requested units as consumption): best supplier, unit price and estimated cost per product, a total, and a warning for products without a loaded price. `useReposiciones` (staff) now also selects `producto_id`.
 
+- **Ayuda** (`pages/AyudaPage.tsx`, routes `/ayuda` and `/admin/ayuda`, `rol` prop): static help page shared by both roles with tabs *General* and *Reposición* (how to request, states and notifications for employees; approval flow, catalogue/prices and reports for admins). No data access, no hook.
+
 ### Reports/exports
 
 `InformesPage.tsx` composes report data from hooks like `useInformeFueraDeRadio.ts`, `useAdminFichajes.ts`, etc., and exports via `lib/excelExport.ts` (xlsx) or `lib/csvExport.ts`.
