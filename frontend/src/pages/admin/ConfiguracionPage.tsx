@@ -9,8 +9,9 @@ import { Alert } from '../../components/Alert'
 import { ProductosEdificioModal } from '../../components/ProductosEdificioModal'
 import SelectorDias from '../../components/SelectorDias'
 import { TabReposicionConfiguracion } from './ConfiguracionReposicion'
+import { TabAccesosCliente } from './ConfiguracionClientes'
 
-type Tab = 'ubicaciones' | 'turnos' | 'reposicion'
+type Tab = 'ubicaciones' | 'turnos' | 'reposicion' | 'clientes'
 
 const DIAS_SEMANA = ['', 'Lunes', 'Martes', 'Miercoles', 'Jueves', 'Viernes', 'Sabado', 'Domingo']
 
@@ -310,11 +311,15 @@ export function ConfiguracionPage() {
         <button onClick={() => setTab('reposicion')} className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 transition-colors ${tab === 'reposicion' ? 'border-primary text-primary' : 'border-transparent text-muted'}`}>
           <Package size={16} /> Reposición
         </button>
+        <button onClick={() => setTab('clientes')} className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 transition-colors ${tab === 'clientes' ? 'border-primary text-primary' : 'border-transparent text-muted'}`}>
+          Accesos de cliente
+        </button>
       </div>
 
       {tab === 'ubicaciones' && <TabUbicaciones />}
       {tab === 'turnos' && <TabTurnos />}
       {tab === 'reposicion' && <TabReposicionConfiguracion />}
+      {tab === 'clientes' && <TabAccesosCliente />}
     </div>
   )
 }
