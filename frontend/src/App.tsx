@@ -17,6 +17,7 @@ import { HorarioPage } from './pages/employee/HorarioPage'
 import { HistorialPage } from './pages/employee/HistorialPage'
 import { ReposicionEmpleadaPage } from './pages/employee/ReposicionPage'
 import { InspeccionPage } from './pages/employee/InspeccionPage'
+import { ClientePage } from './pages/cliente/ClientePage'
 import { JustificantesPage } from './pages/employee/JustificantesPage'
 
 export default function App() {
@@ -25,6 +26,14 @@ export default function App() {
       <BrowserRouter>
         <Routes>
           <Route path="/login" element={<Login />} />
+          <Route
+            path="/cliente"
+            element={
+              <ProtectedRoute rolesPermitidos={['cliente']}>
+                <ClientePage />
+              </ProtectedRoute>
+            }
+          />
 
           <Route
             path="/"

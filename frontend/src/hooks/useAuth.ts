@@ -1,6 +1,6 @@
 import { createContext, useContext } from 'react'
 
-export type Rol = 'empleada' | 'supervisor' | 'gerencia'
+export type Rol = 'empleada' | 'supervisor' | 'gerencia' | 'cliente'
 
 export interface PerfilAuth {
   id: string
