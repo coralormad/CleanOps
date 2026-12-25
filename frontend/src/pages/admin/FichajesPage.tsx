@@ -1,8 +1,9 @@
 import { useState } from 'react'
-import { Building2, Clock, Navigation, ScanLine } from 'lucide-react'
+import { Building2, Clock, Navigation, ScanLine, FlaskConical } from 'lucide-react'
 import { useAuth } from '../../hooks/useAuth'
 import { useAdminFichajes } from '../../hooks/useAdminFichajes'
 import { Skeleton } from '../../components/Skeleton'
+import { TabReposicionFichajes } from './FichajesReposicion'
 
 type Filtro = 'todos' | 'pendiente' | 'aprobado' | 'rechazado'
 
@@ -24,7 +25,7 @@ function Pill({ etiqueta, valor, activo, color, onClick }: { etiqueta: string; v
   )
 }
 
-export function FichajesPage() {
+function TabFichajes() {
   const { perfil } = useAuth()
   const { fichajes, cargando, revisar } = useAdminFichajes(perfil?.id)
   const [filtro, setFiltro] = useState<Filtro>('todos')
@@ -117,6 +118,18 @@ export function FichajesPage() {
             </div>
           )}
 
+          {f.tipo === 'salida' && f.cuestionario && (
+            <div className="bg-black/[0.02] rounded-xl p-3 space-y-1">
+              <p className="text-xs font-medium text-ink flex items-center gap-1.5"><FlaskConical size={12} /> Cuestionario de fin de turno</p>
+              {f.cuestionario.filter((it) => it.usado).length === 0 && <p className="text-xs text-muted">Sin productos usados.</p>}
+              {f.cuestionario.filter((it) => it.usado).map((it, k) => (
+                <p key={k} className="text-xs text-muted">
+                  {it.productos?.nombre ?? 'Producto'}: ~{it.cantidad_aprox} {it.productos?.unidad ?? ''}
+                </p>
+              ))}
+            </div>
+          )}
+
           {f.estado_revision === 'pendiente' && (
             <div className="flex gap-2 pt-1">
               <button onClick={() => revisar(f.id, 'aprobado')} className="text-xs bg-success text-white rounded-lg px-3 py-1.5 font-medium transition-transform hover:scale-[1.03]">
@@ -135,6 +148,23 @@ export function FichajesPage() {
           {filtro === 'todos' ? 'No hay fichajes todavia.' : `No hay fichajes con estado "${filtro}".`}
         </p>
       )}
+    </div>
+  )
+}
+export function FichajesPage() {
+  const [tab, setTab] = useState<'fichajes' | 'reposicion'>('fichajes')
+
+  return (
+    <div className="space-y-4">
+      <div className="flex gap-2 border-b border-black/5">
+        {([['fichajes', 'Fichajes'], ['reposicion', 'Reposición']] as const).map(([id, etiqueta]) => (
+          <button key={id} onClick={() => setTab(id)} className={`px-4 py-2.5 text-sm font-medium border-b-2 transition-colors ${tab === id ? 'border-primary text-primary' : 'border-transparent text-muted'}`}>
+            {etiqueta}
+          </button>
+        ))}
+      </div>
+      {tab === 'fichajes' && <TabFichajes />}
+      {tab === 'reposicion' && <TabReposicionFichajes />}
     </div>
   )
 }

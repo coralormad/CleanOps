@@ -1,6 +1,13 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { notificarEmpleada } from '../lib/notificaciones'
+import { obtenerUrlFoto } from '../lib/fotosFichaje'
+
+export interface ItemCuestionario {
+  usado: boolean
+  cantidad_aprox: number | null
+  productos: { nombre: string; unidad: string } | null
+}
 
 export interface FichajeConDetalle {
   id: string
@@ -15,6 +22,7 @@ export interface FichajeConDetalle {
   estado_revision: 'pendiente' | 'aprobado' | 'rechazado'
   empleadas: { nombre_completo: string } | null
   ubicaciones_portales: { nombre: string } | null
+  cuestionario?: ItemCuestionario[]
 }
 
 export function useAdminFichajes(revisorId: string | undefined) {
@@ -39,7 +47,32 @@ export function useAdminFichajes(revisorId: string | undefined) {
     }
 
     if (!error && data) {
-      setFichajes(data as unknown as FichajeConDetalle[])
+      const lista = data as unknown as FichajeConDetalle[]
+
+      // Consulta aparte y tolerante: si aun no existen las tablas del cuestionario, los fichajes siguen cargando
+      const idsSalida = lista.filter((f) => f.tipo === 'salida').map((f) => f.id)
+      if (idsSalida.length > 0) {
+        const { data: cuestionarios } = await supabase
+          .from('cuestionarios_turno')
+          .select('fichaje_id, cuestionario_items ( usado, cantidad_aprox, productos ( nombre, unidad ) )')
+          .in('fichaje_id', idsSalida)
+
+        const porFichaje = new Map<string, ItemCuestionario[]>()
+        for (const c of (cuestionarios ?? []) as unknown as { fichaje_id: string; cuestionario_items: ItemCuestionario[] }[]) {
+          porFichaje.set(c.fichaje_id, c.cuestionario_items)
+        }
+        for (const f of lista) f.cuestionario = porFichaje.get(f.id)
+      }
+
+      // Las fotos se guardan en un bucket privado: se generan URLs firmadas solo para el panel de staff
+      await Promise.all(
+        lista.map(async (f) => {
+          f.foto_antes_url = await obtenerUrlFoto(f.foto_antes_url)
+          f.foto_despues_url = await obtenerUrlFoto(f.foto_despues_url)
+        }),
+      )
+
+      setFichajes(lista)
     }
     setCargando(false)
   }, [])

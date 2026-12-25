@@ -1,13 +1,16 @@
 import { useState, type FormEvent } from 'react'
-import { Settings, MapPin, Copy, Check, Trash2, Clock } from 'lucide-react'
+import { Settings, MapPin, Copy, Check, Trash2, Clock, Package } from 'lucide-react'
 import { useUbicaciones, type Ubicacion } from '../../hooks/useUbicaciones'
 import { useTurnos } from '../../hooks/useTurnos'
 import { useEmpleadas } from '../../hooks/useEmpleadas'
 import { DireccionBuscador } from '../../components/DireccionBuscador'
 import { Skeleton } from '../../components/Skeleton'
 import { Alert } from '../../components/Alert'
+import { ProductosEdificioModal } from '../../components/ProductosEdificioModal'
+import SelectorDias from '../../components/SelectorDias'
+import { TabReposicionConfiguracion } from './ConfiguracionReposicion'
 
-type Tab = 'ubicaciones' | 'turnos'
+type Tab = 'ubicaciones' | 'turnos' | 'reposicion'
 
 const DIAS_SEMANA = ['', 'Lunes', 'Martes', 'Miercoles', 'Jueves', 'Viernes', 'Sabado', 'Domingo']
 
@@ -77,6 +80,7 @@ function FormNuevaUbicacion({ crear, guardando, onCreada }: FormUbicacionProps) 
 
 function FilaUbicacion({ ubicacion, indice }: { ubicacion: Ubicacion; indice: number }) {
   const [copiado, setCopiado] = useState(false)
+  const [verProductos, setVerProductos] = useState(false)
 
   const copiar = async () => {
     await navigator.clipboard.writeText(ubicacion.codigo_qr)
@@ -90,6 +94,10 @@ function FilaUbicacion({ ubicacion, indice }: { ubicacion: Ubicacion; indice: nu
         <p className="text-sm font-medium text-ink truncate">{ubicacion.nombre}</p>
         <p className="text-xs text-muted truncate">{ubicacion.direccion || 'Sin direccion'} - radio {ubicacion.radio_geofence_metros}m</p>
       </div>
+      <button onClick={() => setVerProductos(true)} className="shrink-0 flex items-center gap-1.5 text-xs bg-black/5 hover:bg-black/10 transition-all hover:scale-[1.03] rounded-lg px-3 py-1.5">
+        <Package size={13} /> Productos
+      </button>
+      {verProductos && <ProductosEdificioModal ubicacionId={ubicacion.id} nombreEdificio={ubicacion.nombre} onCerrar={() => setVerProductos(false)} />}
       <button onClick={copiar} className="shrink-0 flex items-center gap-1.5 text-xs bg-black/5 hover:bg-black/10 transition-all hover:scale-[1.03] rounded-lg px-3 py-1.5 font-mono">
         {copiado ? <Check size={13} className="text-success" /> : <Copy size={13} />}
         {ubicacion.codigo_qr}
@@ -134,7 +142,7 @@ function FormNuevoTurno({ crear, guardando, onCreado }: { crear: ReturnType<type
   const { ubicaciones } = useUbicaciones()
   const [empleadaId, setEmpleadaId] = useState('')
   const [ubicacionId, setUbicacionId] = useState('')
-  const [diaSemana, setDiaSemana] = useState('1')
+  const [diasSemana, setDiasSemana] = useState<number[]>([1])
   const [horaInicio, setHoraInicio] = useState('09:00')
   const [horaFin, setHoraFin] = useState('11:00')
   const [error, setError] = useState<string | null>(null)
@@ -150,12 +158,17 @@ function FormNuevoTurno({ crear, guardando, onCreado }: { crear: ReturnType<type
       return
     }
 
+    if (diasSemana.length === 0) {
+      setError('Selecciona al menos un dia.')
+      return
+    }
+
     if (horaFin <= horaInicio) {
       setError('La hora de fin debe ser posterior a la hora de inicio.')
       return
     }
 
-    const resultado = await crear({ empleadaId, ubicacionId, diaSemana: parseInt(diaSemana, 10), horaInicio, horaFin })
+    const resultado = await crear({ empleadaId, ubicacionId, diasSemana, horaInicio, horaFin })
 
     if (!resultado.ok) {
       setError(resultado.mensaje)
@@ -179,9 +192,7 @@ function FormNuevoTurno({ crear, guardando, onCreado }: { crear: ReturnType<type
         {ubicaciones.map((u) => <option key={u.id} value={u.id}>{u.nombre}</option>)}
       </select>
 
-      <select value={diaSemana} onChange={(e) => setDiaSemana(e.target.value)} className="w-full border border-black/10 rounded-lg px-3 py-2 text-sm">
-        {DIAS_SEMANA.slice(1).map((dia, indice) => <option key={indice + 1} value={indice + 1}>{dia}</option>)}
-      </select>
+      <SelectorDias seleccionados={diasSemana} onChange={setDiasSemana} />
 
       <div className="grid grid-cols-2 gap-3">
         <div>
@@ -296,9 +307,14 @@ export function ConfiguracionPage() {
         <button onClick={() => setTab('turnos')} className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 transition-colors ${tab === 'turnos' ? 'border-primary text-primary' : 'border-transparent text-muted'}`}>
           <Settings size={16} /> Turnos
         </button>
+        <button onClick={() => setTab('reposicion')} className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 transition-colors ${tab === 'reposicion' ? 'border-primary text-primary' : 'border-transparent text-muted'}`}>
+          <Package size={16} /> Reposición
+        </button>
       </div>
 
-      {tab === 'ubicaciones' ? <TabUbicaciones /> : <TabTurnos />}
+      {tab === 'ubicaciones' && <TabUbicaciones />}
+      {tab === 'turnos' && <TabTurnos />}
+      {tab === 'reposicion' && <TabReposicionConfiguracion />}
     </div>
   )
 }

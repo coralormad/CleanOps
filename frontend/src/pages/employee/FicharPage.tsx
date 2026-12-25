@@ -3,6 +3,10 @@ import { useAuth } from '../../hooks/useAuth'
 import { useCheckIn } from '../../hooks/useCheckIn'
 import { QRScanner } from '../../components/QRScanner'
 import { Alert } from '../../components/Alert'
+import { ResumenReposicion } from '../../components/ResumenReposicion'
+import { CuestionarioSalidaModal } from '../../components/CuestionarioSalidaModal'
+import { useCuestionarioSalida, type ProductoCuestionario } from '../../hooks/useCuestionarioSalida'
+import type { RespuestaCuestionario } from '../../lib/offlineQueue'
 
 type Tipo = 'entrada' | 'salida'
 
@@ -15,6 +19,8 @@ export function FicharPage() {
   const [escaneando, setEscaneando] = useState(false)
   const [codigoManual, setCodigoManual] = useState('')
   const [foto, setFoto] = useState<File | null>(null)
+  const [cuestionarioPendiente, setCuestionarioPendiente] = useState<{ codigo: string; productos: ProductoCuestionario[] } | null>(null)
+  const { obtenerProductos } = useCuestionarioSalida()
 
   useEffect(() => {
     actualizarContadorPendientes()
@@ -24,21 +30,43 @@ export function FicharPage() {
     return () => window.removeEventListener('online', handleOnline)
   }, [actualizarContadorPendientes, sincronizarPendientes])
 
-  const handleScan = async (codigo: string) => {
-    setEscaneando(false)
-    const resultado = await registrarFichaje(codigo, tipo, foto)
+  const finalizarFichaje = async (codigo: string, cuestionario?: RespuestaCuestionario[]) => {
+    const resultado = await registrarFichaje(codigo, tipo, foto, cuestionario)
     setMensaje(resultado.mensaje)
     setExito(resultado.ok)
     setFoto(null)
+    return resultado
+  }
+
+  // En la salida, si el edificio tiene productos asignados, el cuestionario es obligatorio
+  const iniciarFichaje = async (codigo: string) => {
+    if (tipo === 'salida') {
+      const productos = await obtenerProductos(codigo)
+      if (productos.length > 0) {
+        setCuestionarioPendiente({ codigo, productos })
+        return false
+      }
+    }
+    await finalizarFichaje(codigo)
+    return true
+  }
+
+  const handleScan = async (codigo: string) => {
+    setEscaneando(false)
+    await iniciarFichaje(codigo)
   }
 
   const handleManual = async () => {
     if (!codigoManual.trim()) return
-    const resultado = await registrarFichaje(codigoManual.trim(), tipo, foto)
-    setMensaje(resultado.mensaje)
-    setExito(resultado.ok)
+    if (await iniciarFichaje(codigoManual.trim())) setCodigoManual('')
+  }
+
+  const handleEnviarCuestionario = async (respuestas: RespuestaCuestionario[]) => {
+    if (!cuestionarioPendiente) return
+    const { codigo } = cuestionarioPendiente
+    setCuestionarioPendiente(null)
+    await finalizarFichaje(codigo, respuestas)
     setCodigoManual('')
-    setFoto(null)
   }
 
   return (
@@ -82,6 +110,20 @@ export function FicharPage() {
 
         {mensaje && <Alert type={exito ? 'success' : 'error'}>{mensaje}</Alert>}
       </div>
+
+      <ResumenReposicion />
+
+      {cuestionarioPendiente && (
+        <CuestionarioSalidaModal
+          productos={cuestionarioPendiente.productos}
+          onEnviar={handleEnviarCuestionario}
+          onCancelar={() => {
+            setCuestionarioPendiente(null)
+            setMensaje('Salida no registrada: el cuestionario de fin de turno es obligatorio.')
+            setExito(false)
+          }}
+        />
+      )}
     </div>
   )
 }

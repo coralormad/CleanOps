@@ -1,11 +1,13 @@
+import { useState } from 'react'
 import { useAuth } from '../../hooks/useAuth'
 import { useMisTurnos } from '../../hooks/useMisTurnos'
 import { ExternalLink, MapPin, Clock } from 'lucide-react'
 import { Skeleton } from '../../components/Skeleton'
+import { TabReposicionHorario } from './HorarioReposicion'
 
 const DIAS_SEMANA = ['', 'Lunes', 'Martes', 'Miercoles', 'Jueves', 'Viernes', 'Sabado', 'Domingo']
 
-export function HorarioPage() {
+function TabTurnos() {
   const { perfil } = useAuth()
   const { turnos, cargando } = useMisTurnos(perfil?.id)
 
@@ -88,5 +90,23 @@ export function HorarioPage() {
         </div>
       </div>
     </>
+  )
+}
+
+export function HorarioPage() {
+  const [tab, setTab] = useState<'turnos' | 'reposicion'>('turnos')
+
+  return (
+    <div className="space-y-4">
+      <div className="flex gap-2 border-b border-black/5">
+        {([['turnos', 'Turnos'], ['reposicion', 'Reposición']] as const).map(([id, etiqueta]) => (
+          <button key={id} onClick={() => setTab(id)} className={`px-4 py-2.5 text-sm font-medium border-b-2 transition-colors ${tab === id ? 'border-primary text-primary' : 'border-transparent text-muted'}`}>
+            {etiqueta}
+          </button>
+        ))}
+      </div>
+      {tab === 'turnos' && <TabTurnos />}
+      {tab === 'reposicion' && <TabReposicionHorario />}
+    </div>
   )
 }

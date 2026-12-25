@@ -9,12 +9,16 @@ import { EmpleadasPage } from './pages/admin/EmpleadasPage'
 import { FichajesPage } from './pages/admin/FichajesPage'
 import { SolicitudesPage } from './pages/admin/SolicitudesPage'
 import { InformesPage } from './pages/admin/InformesPage'
+import { ReposicionPage } from './pages/admin/ReposicionPage'
+import { PreciosPage } from './pages/admin/PreciosPage'
 import { ConfiguracionPage } from './pages/admin/ConfiguracionPage'
 import { EmployeeLayout } from './layout/EmployeeLayout'
 import { FicharPage } from './pages/employee/FicharPage'
 import { HorarioPage } from './pages/employee/HorarioPage'
 import { HistorialPage } from './pages/employee/HistorialPage'
+import { ReposicionEmpleadaPage } from './pages/employee/ReposicionPage'
 import { JustificantesPage } from './pages/employee/JustificantesPage'
+import { AyudaPage } from './pages/AyudaPage'
 
 export default function App() {
   return (
@@ -36,6 +40,8 @@ export default function App() {
             <Route path="horario" element={<HorarioPage />} />
             <Route path="historial" element={<HistorialPage />} />
             <Route path="justificantes" element={<JustificantesPage />} />
+            <Route path="reposicion" element={<ReposicionEmpleadaPage />} />
+            <Route path="ayuda" element={<AyudaPage rol="empleada" />} />
           </Route>
 
           <Route
@@ -53,7 +59,10 @@ export default function App() {
             <Route path="fichajes" element={<FichajesPage />} />
             <Route path="solicitudes" element={<SolicitudesPage />} />
             <Route path="informes" element={<InformesPage />} />
+            <Route path="reposicion" element={<ReposicionPage />} />
+            <Route path="precios" element={<PreciosPage />} />
             <Route path="configuracion" element={<ConfiguracionPage />} />
+            <Route path="ayuda" element={<AyudaPage rol="admin" />} />
           </Route>
 
           <Route path="*" element={<Navigate to="/" replace />} />

@@ -28,7 +28,7 @@ npx supabase login
 npx supabase functions deploy crear-empleada
 ```
 
-There are no SQL migrations in this repo — the Postgres schema (tables, RPC functions, RLS policies) is managed directly in the Supabase project dashboard, not version-controlled here. When you need to know a table's shape, infer it from the columns used in the query call sites (`.select(...)`, `.insert(...)`) rather than expecting a schema file.
+There are no automatic SQL migrations — the Postgres schema (tables, RPC functions, RLS policies) is managed in the Supabase project dashboard. The older tables have no schema file, so infer their shape from the columns used in the query call sites (`.select(...)`, `.insert(...)`). The newer features ship idempotent SQL scripts that must be run **manually** in the Supabase SQL Editor: `docs/reposicion*.sql` (Reposición) and `supabase/sql/*.sql` (later phases). Each script states which ones must run before it.
 
 ### Environment
 
@@ -41,14 +41,14 @@ The frontend needs `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in `frontend
 `useAuth.tsx` (`AuthProvider`/`useAuth`) loads a profile from the `empleadas` table keyed by the Supabase Auth user id, exposing `rol: 'empleada' | 'supervisor' | 'gerencia'`. A deactivated profile (`activo: false`) is force-signed-out, not just hidden client-side.
 
 `App.tsx` defines two route subtrees, each behind `ProtectedRoute` with a `rolesPermitidos` allowlist:
-- `/` (`EmployeeLayout`) — role `empleada`: fichar, horario, historial, justificantes.
-- `/admin` (`AdminLayout`) — roles `supervisor`/`gerencia`: dashboard, empleadas, fichajes, solicitudes, informes, configuracion.
+- `/` (`EmployeeLayout`) — role `empleada`: fichar, horario, historial, justificantes, reposicion.
+- `/admin` (`AdminLayout`) — roles `supervisor`/`gerencia`: dashboard, empleadas, fichajes, solicitudes, reposicion, precios, informes, configuracion.
 
-`ProtectedRoute` redirects unauthenticated users to `/login` and redirects users with the wrong role to their own home (`/` or `/admin/dashboard`) rather than showing a 403. Nav item lists live in `src/config/adminNav.ts` / `employeeNav.ts` and drive the sidebars — add new admin/employee pages there as well as in `App.tsx`.
+`ProtectedRoute` redirects unauthenticated users to `/login` and redirects users with the wrong role to their own home (`/` or `/admin/dashboard`) rather than showing a 403. When it sends someone to `/login` it passes the requested path in router state (`desde`), and `Login.tsx` returns there after signing in (only internal paths; anything else falls back to `/`), so deep links such as notification links survive the login. Nav item lists live in `src/config/adminNav.ts` / `employeeNav.ts` and drive the sidebars — add new admin/employee pages there as well as in `App.tsx`.
 
 ### Data access: no ORM, one hook per feature
 
-There's no API layer or repository abstraction — components call `supabase.from(...)` directly, but always from inside a `src/hooks/use*.ts` hook, never straight from a page/component. Follow that pattern for new features: a hook owns loading state, the Supabase query, and any derived/mutating logic; pages just consume it. Tables currently in use: `empleadas`, `fichajes`, `turnos`, `justificantes`, `notificaciones`, `ubicaciones_portales`.
+There's no API layer or repository abstraction — components call `supabase.from(...)` directly, but always from inside a `src/hooks/use*.ts` hook, never straight from a page/component. Follow that pattern for new features: a hook owns loading state, the Supabase query, and any derived/mutating logic; pages just consume it. Tables currently in use: `empleadas`, `fichajes`, `turnos`, `justificantes`, `notificaciones`, `ubicaciones_portales`, and, for Reposición, `productos`, `solicitudes_reposicion`, `proveedores`, `precios_producto` (plus `rangos_precio` for the Precios page).
 
 Row-querying via the anon key can't reach `auth.users` directly, so where employee emails are needed the code calls a Postgres RPC instead (`supabase.rpc('get_emails_empleadas')` in `useEmpleadas.ts`) rather than querying auth tables — follow this pattern for anything else that needs privileged/joined data instead of trying to add a client-side join.
 
@@ -67,11 +67,30 @@ Out-of-geofence check-ins aren't blocked, just flagged (`dentro_del_radio: false
 
 ### Notifications
 
-`notificaciones` rows have a `destino` of `'staff'` or `'empleada_especifica'` (+ `destinatario_id`). `notificarStaff`/`notificarEmpleada` (`lib/notificaciones.ts`) insert them; `useNotificaciones.ts` reads them scoped by role and exposes `marcarLeida`/`marcarTodasLeidas`. `NotificationBell.tsx` is the shared UI entry point for both layouts.
+`notificaciones` rows have a `destino` of `'staff'` or `'empleada_especifica'` (+ `destinatario_id`). `notificarStaff`/`notificarEmpleada` (`lib/notificaciones.ts`) insert them; `useNotificaciones.ts` reads them scoped by role and exposes `marcarLeida`/`marcarTodasLeidas`. `NotificationBell.tsx` is the shared UI entry point for both layouts. Its dropdown has *Todas* / *Reposición* filters (Reposición = notifications whose `enlace` contains `reposicion`, with its own unread count; "mark all read" acts only on the visible ones).
 
 ### Privileged operations go through the Edge Function
 
 Creating a new employee requires `auth.admin.createUser`, which needs the service-role key and must never be called from the frontend with the anon key. That flow lives entirely in `supabase/functions/crear-empleada/index.ts`: it authenticates the caller from their JWT, re-checks their role is `supervisor`/`gerencia` server-side using a service-role client, creates the Auth user, then inserts the `empleadas` row — rolling back the Auth user if the profile insert fails. Any new admin-only mutation that needs elevated privileges (not just RLS-scoped queries) should follow this same pattern: a new Edge Function, not a frontend call with a stronger key.
+
+### Reposición (product replenishment)
+
+Cleaning staff request supplies per site; admins manage the catalogue, compare supplier prices and plan the purchase. Pieces:
+
+- **Employee** (`/reposicion`, `pages/employee/ReposicionPage.tsx`): form (active product, site, integer quantity, notes) plus own request history. Hook: `useMisReposiciones` (notifies staff via `notificarStaff`). The Fichar screen shows a compact summary card (`components/ResumenReposicion.tsx`: pending/approved counts, latest request, link); it fails soft so it never gets in the way of check-in. *Mi horario* (`pages/employee/HorarioPage.tsx`) has a *Reposición* tab (`HorarioReposicion.tsx`): per building of her shifts, the days, her latest requests there and a link to `/reposicion` (matching by building name; reuses `useMisTurnos` + `useMisReposiciones`). *Justificantes* (`pages/employee/JustificantesPage.tsx`) has a read-only *Reposición* tab (`JustificantesReposicion.tsx`): all her requests with a state filter and a link to `/reposicion` for new ones. *Historial* (`pages/employee/HistorialPage.tsx`) keeps the date/building filters in the container and shares them between *Fichajes* and a *Reposición* tab (`HistorialReposicion.tsx`): her requests in that period grouped by building, with the number of fichajes there (building matched by name).
+- **Admin** (`/admin/reposicion`, `pages/admin/ReposicionPage.tsx`): tabs *Solicitudes* (state flow `pendiente → aprobada → entregada`, or `rechazada`; notifies the employee; CSV export via `lib/csvExport.ts`), *Productos*, and — in `pages/admin/ReposicionCompras.tsx` — *Comparativo* (price table, cheapest highlighted), *Proveedores* (manual creation with `DireccionBuscador`/Nominatim; online suppliers have no address but `gasto_envio` and `envio_gratis_desde`) and *Ruta de compra*. Hooks: `useReposiciones`, `useProductos`, `useProveedores`, `usePrecios`.
+- **Reports** (`InformesPage.tsx`, tab *Reposición*): date-filtered summary (counts by state, average resolution time), weekly evolution chart (stacked by state, `agruparPorSemana`, empty weeks included), units per product chart, tables per site and per employee, detail list and Excel export. Aggregations live in `lib/informeReposicion.ts` and reuse `useReposiciones`; quantities are only summed within one product because each has its own unit.
+- **Data/security**: SQL in `docs/` (`reposicion.sql` → `reposicion_proveedores.sql` → `reposicion_proveedores_online.sql`; then `supabase/sql/fase3_proveedores_precios.sql` for volume discounts). RLS: employees only see/insert their own requests (always `pendiente`); suppliers and prices are staff-only through the `es_staff()` SQL function. `proveedores` columns `gasto_envio`/`envio_gratis_desde` must exist or the supplier list comes back empty.
+- **Purchase planner** (`lib/rutaCompra.ts`, `components/MapaRuta.tsx`, lazy-loaded Leaflet): `optimizarCompra` picks which suppliers to use by minimising `product price + online shipping + costePorKm × round-trip distance` (default 0.30 €/km, editable). It tries every subset of the 10 nearest shops and 4 online suppliers, orders stops by nearest neighbour (haversine, one-way out and back to the site), then `completarEnvioGratis` greedily moves products to an online supplier to reach its free-shipping threshold when that lowers the total (heuristic, not exact). It also returns the "only shops" and "only online" alternatives so the UI can say whether a trip is worth it. The drawn route uses the public OSRM service and falls back to straight lines if it fails. Only base prices (`cantidad_minima = 0`) are used; volume tiers are handled in the Precios page (`lib/comparativaPrecios.ts`).
+
+- **Dashboard** (`pages/admin/DashboardPage.tsx`): tabs *General* and *Reposición* (`DashboardReposicion.tsx`): KPIs (pendientes, aprobadas, entregadas 30 días, tiempo medio), 5 latest pending requests with quick approve/reject (`useReposiciones.cambiarEstado`) and top products of the last 30 days.
+- **Empleadas** (`pages/admin/EmpleadasPage.tsx`, tab *Reposición* in `EmpleadasReposicion.tsx`): per-employee totals (solicitudes, pendientes, entregadas, rechazadas, última) with a selector and the selected employee's request history; reuses `useReposiciones` + `useEmpleadas`.
+- **Fichajes** (`pages/admin/FichajesPage.tsx`, tab *Reposición* in `FichajesReposicion.tsx`): date and site filters, solicitudes per site next to the number of fichajes in the same period, and the request detail; reuses `useReposiciones` + `useAdminFichajes`.
+- **Solicitudes** (`pages/admin/SolicitudesPage.tsx`, tab *Reposición* in `SolicitudesReposicion.tsx`): quick approval inbox (state filter, default pendientes; approve/reject/mark delivered via `useReposiciones.cambiarEstado`) with a link to `/admin/reposicion` for catalogue and CSV export.
+- **Configuración** (`pages/admin/ConfiguracionPage.tsx`, tab *Reposición* in `ConfiguracionReposicion.tsx`): read-only summary (active/inactive products, link to `/admin/reposicion`), products assigned per building with `ProductosEdificioModal` to edit them, and the SQL script order. No Reposición settings are persisted (e.g. `costePorKm` stays a field in the route planner).
+- **Precios** (`pages/admin/PreciosPage.tsx`, tab *Reposición* in `PreciosReposicion.tsx`): approved/delivered requests of the last 30 days valued with `evaluarProducto` (volume tiers applied using the requested units as consumption): best supplier, unit price and estimated cost per product, a total, and a warning for products without a loaded price. `useReposiciones` (staff) now also selects `producto_id`.
+
+- **Ayuda** (`pages/AyudaPage.tsx`, routes `/ayuda` and `/admin/ayuda`, `rol` prop): static help page shared by both roles with tabs *General* and *Reposición* (how to request, states and notifications for employees; approval flow, catalogue/prices and reports for admins). No data access, no hook.
 
 ### Reports/exports
 

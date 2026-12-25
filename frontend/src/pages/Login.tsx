@@ -1,7 +1,14 @@
 import { useState, type FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { FondoAurora } from '../components/FondoAurora'
 import { useAuth } from '../hooks/useAuth'
+
+// Solo rutas internas: evita redirecciones a otros sitios y bucles con /login
+function rutaSegura(desde: unknown): string {
+  if (typeof desde !== 'string') return '/'
+  if (!desde.startsWith('/') || desde.startsWith('//') || desde.startsWith('/login')) return '/'
+  return desde
+}
 
 export function Login() {
   const [email, setEmail] = useState('')
@@ -9,6 +16,7 @@ export function Login() {
   const [error, setError] = useState<string | null>(null)
   const { iniciarSesion } = useAuth()
   const navigate = useNavigate()
+  const location = useLocation()
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
@@ -28,7 +36,7 @@ export function Login() {
       }
       return
     }
-    navigate('/')
+    navigate(rutaSegura((location.state as { desde?: unknown } | null)?.desde), { replace: true })
   }
 
   return (

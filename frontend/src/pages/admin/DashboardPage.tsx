@@ -7,6 +7,7 @@ import { useAuth } from '../../hooks/useAuth'
 import { Skeleton } from '../../components/Skeleton'
 import { NumeroAnimado } from '../../components/NumeroAnimado'
 import { TarjetaLuz } from '../../components/TarjetaLuz'
+import { DashboardReposicion } from './DashboardReposicion'
 
 function saludo(hora: number): string {
   if (hora < 6) return 'Buenas noches'
@@ -89,6 +90,7 @@ function Tarjeta({ etiqueta, valor, cargando, icono: Icono, color, indice }: Tar
 }
 
 export function DashboardPage() {
+  const [tab, setTab] = useState<'general' | 'reposicion'>('general')
   const { stats, cargando } = useAdminDashboard()
   const { datos, cargando: cargandoChart } = useFichajesPorDia()
   const { perfil } = useAuth()
@@ -136,6 +138,18 @@ export function DashboardPage() {
         </div>
       </section>
 
+      <div className="flex gap-2 border-b border-black/5">
+        {([['general', 'General'], ['reposicion', 'Reposición']] as const).map(([id, etiqueta]) => (
+          <button key={id} onClick={() => setTab(id)} className={`px-4 py-2.5 text-sm font-medium border-b-2 transition-colors ${tab === id ? 'border-primary text-primary' : 'border-transparent text-muted'}`}>
+            {etiqueta}
+          </button>
+        ))}
+      </div>
+
+      {tab === 'reposicion' && <DashboardReposicion />}
+
+      {tab === 'general' && (
+        <>
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <Tarjeta indice={1} icono={UserCheck} color="#2BB5C4" etiqueta="Presentes ahora" valor={presentes} cargando={cargando} />
         <Tarjeta indice={2} icono={Users} color="#7C6BF0" etiqueta="Total empleadas" valor={total} cargando={cargando} />
@@ -180,6 +194,8 @@ export function DashboardPage() {
         "Presentes ahora" se calcula por el ultimo fichaje del dia de cada empleada: si es una entrada
         sin salida registrada todavia, se cuenta como presente.
       </p>
+        </>
+      )}
     </div>
   )
 }
