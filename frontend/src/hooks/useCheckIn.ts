@@ -7,22 +7,23 @@ import {
   type RespuestaCuestionario, type CuestionarioPendiente,
 } from '../lib/offlineQueue'
 import { notificarStaff } from '../lib/notificaciones'
+import { BUCKET_FOTOS } from '../lib/fotosFichaje'
 
 interface ResultadoFichaje {
   ok: boolean
   mensaje: string
 }
 
+// Devuelve la ruta dentro del bucket privado (no una URL publica)
 async function subirFotoStorage(empleadaId: string, blob: Blob, nombreOriginal: string): Promise<string | null> {
   const extension = nombreOriginal.split('.').pop() || 'jpg'
   const ruta = empleadaId + '/' + Date.now() + '.' + extension
-  const { error } = await supabase.storage.from('fichajes').upload(ruta, blob)
+  const { error } = await supabase.storage.from(BUCKET_FOTOS).upload(ruta, blob)
   if (error) {
     console.error('Error subiendo foto', error)
     return null
   }
-  const { data } = supabase.storage.from('fichajes').getPublicUrl(ruta)
-  return data.publicUrl
+  return ruta
 }
 
 async function insertarCuestionario(c: Omit<CuestionarioPendiente, 'id'>): Promise<boolean> {

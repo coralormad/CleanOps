@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { notificarEmpleada } from '../lib/notificaciones'
+import { obtenerUrlFoto } from '../lib/fotosFichaje'
 
 export interface ItemCuestionario {
   usado: boolean
@@ -62,6 +63,14 @@ export function useAdminFichajes(revisorId: string | undefined) {
         }
         for (const f of lista) f.cuestionario = porFichaje.get(f.id)
       }
+
+      // Las fotos se guardan en un bucket privado: se generan URLs firmadas solo para el panel de staff
+      await Promise.all(
+        lista.map(async (f) => {
+          f.foto_antes_url = await obtenerUrlFoto(f.foto_antes_url)
+          f.foto_despues_url = await obtenerUrlFoto(f.foto_despues_url)
+        }),
+      )
 
       setFichajes(lista)
     }
