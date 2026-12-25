@@ -36,6 +36,7 @@ El esquema de Reposición no se aplica solo: ejecuta los scripts, en este orden,
 2. `docs/reposicion_proveedores.sql`: proveedores y precios (incluye datos de prueba "(Prueba)" y cómo borrarlos).
 3. `docs/reposicion_proveedores_online.sql`: gastos de envío de proveedores online.
 4. `supabase/sql/fase3_proveedores_precios.sql`: descuentos por volumen y rangos de precio.
+5. `supabase/sql/fase4_prueba_fiable.sql`: fichaje validado en el servidor, fotos privadas y políticas que respetan `activo`. Ejecutarlo **antes** de desplegar el frontend que llama a `registrar_fichaje`; allí mismo se explica cómo revisar las políticas antiguas del bucket `fichajes`.
 
 Las empleadas solo ven sus propias solicitudes; proveedores y precios son solo para supervisión y gerencia.
 

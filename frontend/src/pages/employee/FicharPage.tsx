@@ -12,7 +12,7 @@ type Tipo = 'entrada' | 'salida'
 
 export function FicharPage() {
   const { perfil } = useAuth()
-  const { registrarFichaje, procesando, pendientes, actualizarContadorPendientes, sincronizarPendientes } = useCheckIn(perfil?.id, perfil?.nombreCompleto)
+  const { registrarFichaje, procesando, pendientes, actualizarContadorPendientes, sincronizarPendientes } = useCheckIn(perfil?.id)
   const [tipo, setTipo] = useState<Tipo>('entrada')
   const [mensaje, setMensaje] = useState<string | null>(null)
   const [exito, setExito] = useState(false)

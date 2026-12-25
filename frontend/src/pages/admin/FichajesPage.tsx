@@ -3,6 +3,7 @@ import { Building2, Clock, Navigation, ScanLine, FlaskConical } from 'lucide-rea
 import { useAuth } from '../../hooks/useAuth'
 import { useAdminFichajes } from '../../hooks/useAdminFichajes'
 import { Skeleton } from '../../components/Skeleton'
+import { FotoFichaje } from '../../components/FotoFichaje'
 import { TabReposicionFichajes } from './FichajesReposicion'
 
 type Filtro = 'todos' | 'pendiente' | 'aprobado' | 'rechazado'
@@ -106,13 +107,13 @@ function TabFichajes() {
               {f.foto_antes_url && (
                 <div className="space-y-1">
                   <p className="text-xs text-muted">Antes</p>
-                  <img src={f.foto_antes_url} alt="Foto antes" className="w-28 h-28 object-cover rounded-xl transition-transform hover:scale-105 cursor-pointer border border-black/5" />
+                  <FotoFichaje valor={f.foto_antes_url} alt="Foto antes" />
                 </div>
               )}
               {f.foto_despues_url && (
                 <div className="space-y-1">
                   <p className="text-xs text-muted">Despues</p>
-                  <img src={f.foto_despues_url} alt="Foto despues" className="w-28 h-28 object-cover rounded-xl transition-transform hover:scale-105 cursor-pointer border border-black/5" />
+                  <FotoFichaje valor={f.foto_despues_url} alt="Foto despues" />
                 </div>
               )}
             </div>
