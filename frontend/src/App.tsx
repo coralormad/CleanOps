@@ -4,6 +4,7 @@ import { Login } from './pages/Login'
 import { ProtectedRoute } from './routes/ProtectedRoute'
 import { AdminLayout } from './layout/AdminLayout'
 import { DashboardPage } from './pages/admin/DashboardPage'
+import { EnVivoPage } from './pages/admin/EnVivoPage'
 import { EmpleadasPage } from './pages/admin/EmpleadasPage'
 import { FichajesPage } from './pages/admin/FichajesPage'
 import { SolicitudesPage } from './pages/admin/SolicitudesPage'
@@ -16,6 +17,8 @@ import { FicharPage } from './pages/employee/FicharPage'
 import { HorarioPage } from './pages/employee/HorarioPage'
 import { HistorialPage } from './pages/employee/HistorialPage'
 import { ReposicionEmpleadaPage } from './pages/employee/ReposicionPage'
+import { InspeccionPage } from './pages/employee/InspeccionPage'
+import { ClientePage } from './pages/cliente/ClientePage'
 import { JustificantesPage } from './pages/employee/JustificantesPage'
 import { AyudaPage } from './pages/AyudaPage'
 
@@ -25,6 +28,14 @@ export default function App() {
       <BrowserRouter>
         <Routes>
           <Route path="/login" element={<Login />} />
+          <Route
+            path="/cliente"
+            element={
+              <ProtectedRoute rolesPermitidos={['cliente']}>
+                <ClientePage />
+              </ProtectedRoute>
+            }
+          />
 
           <Route
             path="/"
@@ -40,6 +51,7 @@ export default function App() {
             <Route path="historial" element={<HistorialPage />} />
             <Route path="justificantes" element={<JustificantesPage />} />
             <Route path="reposicion" element={<ReposicionEmpleadaPage />} />
+            <Route path="inspeccion" element={<InspeccionPage />} />
             <Route path="ayuda" element={<AyudaPage rol="empleada" />} />
           </Route>
 
@@ -53,6 +65,7 @@ export default function App() {
           >
             <Route index element={<Navigate to="dashboard" replace />} />
             <Route path="dashboard" element={<DashboardPage />} />
+            <Route path="en-vivo" element={<EnVivoPage />} />
             <Route path="empleadas" element={<EmpleadasPage />} />
             <Route path="fichajes" element={<FichajesPage />} />
             <Route path="solicitudes" element={<SolicitudesPage />} />
