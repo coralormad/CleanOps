@@ -37,7 +37,7 @@ function TabGeneral({ rol }: Props) {
         <p>En <strong>Control de Fichajes</strong> filtras por fecha y edificio, y ves los fichajes fuera de radio. En <strong>Empleadas</strong> gestionas altas, bajas y datos.</p>
       </Tarjeta>
       <Tarjeta titulo="Solicitudes e informes">
-        <p>En <strong>Solicitudes</strong> apruebas o rechazas justificantes. En <strong>Informes</strong> exportas horas y fichajes a Excel.</p>
+        <p>En <strong>Solicitudes</strong> apruebas o rechazas justificantes. En <strong>Informes</strong> exportas horas y fichajes a CSV (se abre con Excel).</p>
       </Tarjeta>
     </div>
   )
@@ -67,7 +67,7 @@ function TabReposicion({ rol }: Props) {
         <p>En las pestañas <strong>Productos</strong>, <strong>Comparativo</strong>, <strong>Proveedores</strong> y <strong>Ruta de compra</strong> mantienes el catálogo, comparas precios y planificas la compra. La página <strong>Precios</strong> valora las solicitudes con los descuentos por volumen.</p>
       </Tarjeta>
       <Tarjeta titulo="Informes">
-        <p>En <strong>Informes → Reposición</strong> ves resúmenes por estado, producto, edificio y empleada, la evolución semanal y la exportación a Excel.</p>
+        <p>En <strong>Informes → Reposición</strong> ves resúmenes por estado, producto, edificio y empleada, la evolución semanal y la exportación a CSV.</p>
       </Tarjeta>
     </div>
   )

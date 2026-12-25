@@ -27,21 +27,18 @@ function TabSolicitudes() {
     setError(res.ok ? '' : res.mensaje)
   }
 
-  // Evita que Excel interprete texto libre como fórmula (=, +, -, @).
-  const seguro = (texto: string) => (/^[=+\-@]/.test(texto) ? "'" + texto : texto)
-
   const exportar = () => {
     descargarCSV(
       'reposiciones_' + filtro + '_' + new Date().toISOString().slice(0, 10) + '.csv',
       visibles.map((r) => ({
         Fecha: new Date(r.created_at).toLocaleDateString('es-ES'),
-        Empleada: seguro(r.empleadas?.nombre_completo ?? ''),
-        Portal: seguro(r.ubicaciones_portales?.nombre ?? ''),
-        Producto: seguro(r.productos?.nombre ?? ''),
+        Empleada: r.empleadas?.nombre_completo ?? '',
+        Portal: r.ubicaciones_portales?.nombre ?? '',
+        Producto: r.productos?.nombre ?? '',
         Cantidad: r.cantidad,
-        Unidad: seguro(r.productos?.unidad ?? ''),
+        Unidad: r.productos?.unidad ?? '',
         Estado: r.estado,
-        Notas: seguro(r.notas ?? ''),
+        Notas: r.notas ?? '',
       })),
     )
   }

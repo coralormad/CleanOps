@@ -1,5 +1,7 @@
--- Fase 4 (fase A de la hoja de ruta): prueba de fichaje fiable.
+-- Fase 5 (fase A de la hoja de ruta): prueba de fichaje fiable.
 -- Aplicar manualmente en el SQL Editor de Supabase. Idempotente.
+-- Ejecutar DESPUES de supabase/sql/fase4_seguridad_f1.sql: este script vuelve a cerrar la insercion directa en
+-- `fichajes` (f1 la dejaba abierta a la propia empleada) y sustituye sus politicas de fotos por las suyas.
 -- Ejecutar ANTES de desplegar el frontend de este cambio: el frontend nuevo llama a registrar_fichaje()
 -- y lee las fotos con URLs firmadas; el frontend antiguo dejara de poder insertar fichajes directamente.
 --
@@ -224,6 +226,10 @@ create policy notificaciones_insert on public.notificaciones
 -- ---------------------------------------------------------------
 -- Las fotos se guardan como ruta `<id_empleada>/<archivo>` y se leen con URLs firmadas (caducan en 1 hora).
 update storage.buckets set public = false where id = 'fichajes';
+
+-- Politicas de fotos de la fase 4 (F1): se sustituyen por las de abajo para no dejar duplicadas
+drop policy if exists fotos_fichaje_insert_propia on storage.objects;
+drop policy if exists fotos_fichaje_select on storage.objects;
 
 drop policy if exists fichajes_fotos_insert_propias on storage.objects;
 create policy fichajes_fotos_insert_propias on storage.objects

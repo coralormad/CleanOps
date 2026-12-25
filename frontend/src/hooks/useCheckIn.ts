@@ -6,13 +6,14 @@ import {
   encolarCuestionario, obtenerCuestionariosPendientes, eliminarCuestionarioPendiente,
   type RespuestaCuestionario, type CuestionarioPendiente, type PosicionCapturada,
 } from '../lib/offlineQueue'
+import { BUCKET_FOTOS } from '../lib/fotosFichaje'
 
 interface ResultadoFichaje {
   ok: boolean
   mensaje: string
 }
 
-// Respuesta de la funcion registrar_fichaje (supabase/sql/fase4_prueba_fiable.sql)
+// Respuesta de la funcion registrar_fichaje (supabase/sql/fase5_prueba_fiable.sql)
 interface FichajeRegistrado {
   id: string
   ubicacion_id: string
@@ -38,7 +39,7 @@ async function capturarPosicion(): Promise<PosicionCapturada | null> {
 async function subirFotoStorage(empleadaId: string, fichajeId: string, blob: Blob, nombreOriginal: string): Promise<string | null> {
   const extension = nombreOriginal.split('.').pop() || 'jpg'
   const ruta = empleadaId + '/' + fichajeId + '.' + extension
-  const { error } = await supabase.storage.from('fichajes').upload(ruta, blob)
+  const { error } = await supabase.storage.from(BUCKET_FOTOS).upload(ruta, blob)
   if (error) {
     // Ya subida en un intento anterior: vale
     const yaExiste = (error as { statusCode?: string }).statusCode === '409' || /already exists/i.test(error.message)
