@@ -35,11 +35,11 @@ Deno.serve(async (req) => {
 
     const { data: perfilSolicitante } = await clienteAdmin
       .from('empleadas')
-      .select('rol')
+      .select('rol, activo')
       .eq('id', userData.user.id)
       .single()
 
-    if (!perfilSolicitante || !['supervisor', 'gerencia'].includes(perfilSolicitante.rol)) {
+    if (!perfilSolicitante?.activo || !['supervisor', 'gerencia'].includes(perfilSolicitante.rol)) {
       return new Response(JSON.stringify({ error: 'No autorizada' }), {
         status: 403,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
