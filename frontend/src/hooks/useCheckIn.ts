@@ -21,8 +21,7 @@ async function subirFotoStorage(empleadaId: string, blob: Blob, nombreOriginal: 
     console.error('Error subiendo foto', error)
     return null
   }
-  const { data } = supabase.storage.from('fichajes').getPublicUrl(ruta)
-  return data.publicUrl
+  return ruta
 }
 
 async function insertarCuestionario(c: Omit<CuestionarioPendiente, 'id'>): Promise<boolean> {

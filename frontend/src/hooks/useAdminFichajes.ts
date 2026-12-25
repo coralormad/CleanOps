@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { notificarEmpleada } from '../lib/notificaciones'
+import { firmarFotos } from '../lib/fotosFichajes'
 
 export interface ItemCuestionario {
   usado: boolean
@@ -63,6 +64,7 @@ export function useAdminFichajes(revisorId: string | undefined) {
         for (const f of lista) f.cuestionario = porFichaje.get(f.id)
       }
 
+      await firmarFotos(lista)
       setFichajes(lista)
     }
     setCargando(false)
