@@ -7,7 +7,7 @@ import { useProductos } from '../../hooks/useProductos'
 import { usePrecios } from '../../hooks/usePrecios'
 import { evaluarProducto, formatoEuros } from '../../lib/comparativaPrecios'
 import { calcularFila, diasEnPeriodo } from '../../lib/rentabilidad'
-import { descargarExcel } from '../../lib/excelExport'
+import { descargarHojas } from '../../lib/exportarHojas'
 import { Alert } from '../../components/Alert'
 import { Skeleton } from '../../components/Skeleton'
 
@@ -87,7 +87,7 @@ export function TabRentabilidad() {
   }
 
   const exportar = () =>
-    descargarExcel('rentabilidad.xlsx', [
+    descargarHojas('rentabilidad', [
       { nombre: 'Por centro', filas: filas.map((f) => ({ Centro: f.nombre, Cliente: f.cliente ?? '', Ingreso: Math.round(f.ingreso * 100) / 100, Horas: Math.round(f.horas * 100) / 100, 'Coste personal': Math.round(f.costePersonal * 100) / 100, 'Coste material': Math.round(f.costeMaterial * 100) / 100, Margen: Math.round(f.margen * 100) / 100, 'Margen %': f.margenPct === null ? '' : Math.round(f.margenPct * 10) / 10 })) },
     ])
 

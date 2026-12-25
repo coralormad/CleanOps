@@ -98,7 +98,8 @@ export function useChecklistSemanal(ubicacionId: string, nombreEdificio: string,
         setGuardando(false)
         return { ok: false, mensaje: 'Error subiendo una foto: ' + error.message }
       }
-      fotos.set(it.clave, supabase.storage.from('fichajes').getPublicUrl(ruta).data.publicUrl)
+      // Se guarda la ruta dentro del bucket privado; las URLs firmadas se generan al mostrarlas
+      fotos.set(it.clave, ruta)
     }
 
     const { data: cabecera, error: errCabecera } = await supabase

@@ -20,6 +20,7 @@ import { ReposicionEmpleadaPage } from './pages/employee/ReposicionPage'
 import { InspeccionPage } from './pages/employee/InspeccionPage'
 import { ClientePage } from './pages/cliente/ClientePage'
 import { JustificantesPage } from './pages/employee/JustificantesPage'
+import { AyudaPage } from './pages/AyudaPage'
 
 export default function App() {
   return (
@@ -51,6 +52,7 @@ export default function App() {
             <Route path="justificantes" element={<JustificantesPage />} />
             <Route path="reposicion" element={<ReposicionEmpleadaPage />} />
             <Route path="inspeccion" element={<InspeccionPage />} />
+            <Route path="ayuda" element={<AyudaPage rol="empleada" />} />
           </Route>
 
           <Route
@@ -71,6 +73,7 @@ export default function App() {
             <Route path="reposicion" element={<ReposicionPage />} />
             <Route path="precios" element={<PreciosPage />} />
             <Route path="configuracion" element={<ConfiguracionPage />} />
+            <Route path="ayuda" element={<AyudaPage rol="admin" />} />
           </Route>
 
           <Route path="*" element={<Navigate to="/" replace />} />

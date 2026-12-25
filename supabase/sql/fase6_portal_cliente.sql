@@ -80,3 +80,16 @@ create policy cliente_select on public.solicitudes_reposicion for select to auth
 drop policy if exists cliente_select on public.productos;
 create policy cliente_select on public.productos for select to authenticated
   using (id in (select s.producto_id from public.solicitudes_reposicion s where s.ubicacion_id in (select public.ubicaciones_del_cliente())));
+
+-- Fotos de inspeccion en el bucket privado "fichajes": el cliente solo puede leer las de sus edificios.
+-- foto_url guarda la ruta dentro del bucket; las URLs firmadas se generan en la app.
+drop policy if exists cliente_fotos_inspeccion on storage.objects;
+create policy cliente_fotos_inspeccion on storage.objects for select to authenticated
+  using (
+    bucket_id = 'fichajes'
+    and name in (
+      select r.foto_url from public.inspeccion_respuestas r
+      join public.inspecciones i on i.id = r.inspeccion_id
+      where i.ubicacion_id in (select public.ubicaciones_del_cliente())
+    )
+  );

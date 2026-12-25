@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { useUbicaciones } from '../../hooks/useUbicaciones'
 import { useCalidad } from '../../hooks/useCalidad'
 import { bajoUmbral, lunesDeLaSemana, UMBRAL_CALIDAD } from '../../lib/calidad'
-import { descargarExcel } from '../../lib/excelExport'
+import { descargarHojas } from '../../lib/exportarHojas'
 import { Alert } from '../../components/Alert'
 import { Skeleton } from '../../components/Skeleton'
 
@@ -42,7 +42,7 @@ export function TabCalidad() {
   const itemsEdificio = items.filter((i) => i.ubicacion_id === edificio)
 
   const exportar = () =>
-    descargarExcel('calidad-semanal.xlsx', [
+    descargarHojas('calidad-semanal', [
       {
         nombre: 'Inspecciones',
         filas: inspecciones.map((i) => ({

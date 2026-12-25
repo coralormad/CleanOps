@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import type { TurnoContrato } from '../lib/horasContrato'
+import { obtenerUrlFoto } from '../lib/fotosFichaje'
 
 export interface InspeccionCliente {
   id: string
@@ -66,7 +67,11 @@ export function usePortalCliente() {
         })),
       )
       setInspecciones((i.data ?? []) as unknown as InspeccionCliente[])
-      setFotos((r.data ?? []) as unknown as FotoCliente[])
+      // Las fotos estan en un bucket privado: se guarda la ruta y aqui se firman para mostrarlas
+      const fotosCrudas = (r.data ?? []) as unknown as FotoCliente[]
+      const firmadas = await Promise.all(fotosCrudas.map(async (f) => ({ ...f, foto_url: (await obtenerUrlFoto(f.foto_url)) ?? '' })))
+      if (cancelado) return
+      setFotos(firmadas.filter((f) => f.foto_url))
       setSolicitudes((s.data ?? []) as unknown as SolicitudCliente[])
       setCargando(false)
     }

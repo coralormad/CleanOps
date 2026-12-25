@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useIncidenciasAsistencia } from '../../hooks/useIncidenciasAsistencia'
 import { ETIQUETA_INCIDENCIA, GRACIA_ENTRADA_MIN, TOLERANCIA_SALIDA_MIN } from '../../lib/incidenciasAsistencia'
-import { descargarExcel } from '../../lib/excelExport'
+import { descargarHojas } from '../../lib/exportarHojas'
 import { Skeleton } from '../../components/Skeleton'
 
 const iso = (d: Date) => d.toISOString().slice(0, 10)
@@ -15,7 +15,7 @@ export function TabIncidencias() {
   const contar = (tipo: string) => incidencias.filter((i) => i.tipo === tipo).length
 
   const exportar = () =>
-    descargarExcel('incidencias-asistencia.xlsx', [
+    descargarHojas('incidencias-asistencia', [
       {
         nombre: 'Incidencias',
         filas: incidencias.map((i) => ({
