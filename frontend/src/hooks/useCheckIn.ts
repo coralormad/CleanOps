@@ -1,12 +1,11 @@
 import { useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
-import { haversineDistanceMeters, getCurrentPositionSafe } from '../lib/geoValidation'
+import { getCurrentPositionSafe } from '../lib/geoValidation'
 import {
   encolarFichaje, obtenerFichajesPendientes, eliminarFichajePendiente,
   encolarCuestionario, obtenerCuestionariosPendientes, eliminarCuestionarioPendiente,
-  type RespuestaCuestionario, type CuestionarioPendiente,
+  type RespuestaCuestionario, type CuestionarioPendiente, type PosicionCapturada,
 } from '../lib/offlineQueue'
-import { notificarStaff } from '../lib/notificaciones'
 import { BUCKET_FOTOS } from '../lib/fotosFichaje'
 
 interface ResultadoFichaje {
@@ -14,14 +13,40 @@ interface ResultadoFichaje {
   mensaje: string
 }
 
-// Devuelve la ruta dentro del bucket privado (no una URL publica)
-async function subirFotoStorage(empleadaId: string, blob: Blob, nombreOriginal: string): Promise<string | null> {
+// Respuesta de la funcion registrar_fichaje (supabase/sql/fase5_prueba_fiable.sql)
+interface FichajeRegistrado {
+  id: string
+  ubicacion_id: string
+  ubicacion_nombre: string
+  distancia_metros: number | null
+  dentro_del_radio: boolean | null
+}
+
+// supabase-js no lanza al fallar la red: devuelve un error sin codigo (los errores de Postgres/PostgREST siempre lo traen)
+function esErrorDeRed(error: { code?: string }): boolean {
+  return !error.code
+}
+
+// Posicion en el momento de fichar. Se toma aqui, antes de encolar, para que un fichaje offline conserve la suya.
+async function capturarPosicion(): Promise<PosicionCapturada | null> {
+  const posicion = await getCurrentPositionSafe()
+  if (!posicion) return null
+  return { latitud: posicion.coords.latitude, longitud: posicion.coords.longitude }
+}
+
+// Devuelve la ruta dentro del bucket privado (no una URL): las fotos se leen con URLs firmadas.
+// La ruta sale del id del fichaje, asi que reintentar no deja fotos huerfanas.
+async function subirFotoStorage(empleadaId: string, fichajeId: string, blob: Blob, nombreOriginal: string): Promise<string | null> {
   const extension = nombreOriginal.split('.').pop() || 'jpg'
-  const ruta = empleadaId + '/' + Date.now() + '.' + extension
+  const ruta = empleadaId + '/' + fichajeId + '.' + extension
   const { error } = await supabase.storage.from(BUCKET_FOTOS).upload(ruta, blob)
   if (error) {
-    console.error('Error subiendo foto', error)
-    return null
+    // Ya subida en un intento anterior: vale
+    const yaExiste = (error as { statusCode?: string }).statusCode === '409' || /already exists/i.test(error.message)
+    if (!yaExiste) {
+      console.error('Error subiendo foto', error)
+      return null
+    }
   }
   return ruta
 }
@@ -41,74 +66,46 @@ async function insertarCuestionario(c: Omit<CuestionarioPendiente, 'id'>): Promi
   return !errorItems
 }
 
+// Lanza si no hay conexion (quien llama encola); devuelve ok:false solo para rechazos definitivos del servidor.
 async function insertarFichajeRemoto(params: {
+  id: string
   empleadaId: string
-  nombreEmpleada?: string
   codigoQr: string
   tipo: 'entrada' | 'salida'
   fechaHoraDispositivo: string
+  posicion: PosicionCapturada | null
   fotoBlob?: Blob | null
   fotoNombre?: string | null
   cuestionario?: RespuestaCuestionario[]
 }): Promise<ResultadoFichaje> {
-  const { data: ubicacion, error: errorUbicacion } = await supabase
-    .from('ubicaciones_portales')
-    .select('id, nombre, latitud, longitud, radio_geofence_metros')
-    .eq('codigo_qr', params.codigoQr)
-    .single()
-
-  if (errorUbicacion || !ubicacion) {
-    return { ok: false, mensaje: 'Codigo QR no reconocido' }
-  }
-
-  const posicion = await getCurrentPositionSafe()
-
-  let metodo: 'qr_geo' | 'qr_sin_gps' = 'qr_sin_gps'
-  let distanciaMetros: number | null = null
-  let dentroDelRadio: boolean | null = null
-  let lat: number | null = null
-  let lon: number | null = null
-
-  if (posicion) {
-    metodo = 'qr_geo'
-    lat = posicion.coords.latitude
-    lon = posicion.coords.longitude
-    distanciaMetros = haversineDistanceMeters(lat, lon, ubicacion.latitud, ubicacion.longitud)
-    dentroDelRadio = distanciaMetros <= ubicacion.radio_geofence_metros
-  }
-
-  let fotoUrl: string | null = null
+  let fotoRuta: string | null = null
   if (params.fotoBlob && params.fotoNombre) {
-    fotoUrl = await subirFotoStorage(params.empleadaId, params.fotoBlob, params.fotoNombre)
+    fotoRuta = await subirFotoStorage(params.empleadaId, params.id, params.fotoBlob, params.fotoNombre)
   }
 
-  const datosFichaje: Record<string, unknown> = {
-    empleada_id: params.empleadaId,
-    ubicacion_id: ubicacion.id,
-    tipo: params.tipo,
-    metodo,
-    latitud_capturada: lat,
-    longitud_capturada: lon,
-    distancia_metros: distanciaMetros,
-    dentro_del_radio: dentroDelRadio,
-    fecha_hora_dispositivo: params.fechaHoraDispositivo,
-    estado_sincronizacion: 'sincronizado',
+  // El servidor calcula distancia, radio, hora y aviso al staff: el cliente solo envia lo que capturo.
+  const { data, error } = await supabase.rpc('registrar_fichaje', {
+    p_codigo_qr: params.codigoQr,
+    p_tipo: params.tipo,
+    p_latitud: params.posicion?.latitud ?? null,
+    p_longitud: params.posicion?.longitud ?? null,
+    p_fecha_dispositivo: params.fechaHoraDispositivo,
+    p_foto_ruta: fotoRuta,
+    p_id: params.id,
+  })
+
+  if (error) {
+    if (esErrorDeRed(error)) throw new Error('Sin conexion con el servidor')
+    if (error.code === 'P0002') return { ok: false, mensaje: 'Codigo QR no reconocido' }
+    return { ok: false, mensaje: 'Error al guardar el fichaje: ' + error.message }
   }
 
-  if (fotoUrl) {
-    if (params.tipo === 'entrada') datosFichaje.foto_antes_url = fotoUrl
-    if (params.tipo === 'salida') datosFichaje.foto_despues_url = fotoUrl
-  }
-
-  const { data: fichajeCreado, error: errorInsert } = await supabase.from('fichajes').insert(datosFichaje).select('id').single()
-  if (errorInsert || !fichajeCreado) {
-    return { ok: false, mensaje: 'Error al guardar el fichaje: ' + (errorInsert?.message ?? 'sin respuesta') }
-  }
+  const fichaje = data as FichajeRegistrado
 
   // El cuestionario va vinculado al fichaje de salida; si falla, se reintenta sin duplicar el fichaje
   let avisoCuestionario = ''
   if (params.tipo === 'salida' && params.cuestionario && params.cuestionario.length > 0) {
-    const datosCuestionario = { fichajeId: fichajeCreado.id as string, empleadaId: params.empleadaId, ubicacionId: ubicacion.id as string, respuestas: params.cuestionario }
+    const datosCuestionario = { fichajeId: fichaje.id, empleadaId: params.empleadaId, ubicacionId: fichaje.ubicacion_id, respuestas: params.cuestionario }
     const guardado = await insertarCuestionario(datosCuestionario).catch(() => false)
     if (!guardado) {
       await encolarCuestionario({ id: crypto.randomUUID(), ...datosCuestionario })
@@ -116,20 +113,19 @@ async function insertarFichajeRemoto(params: {
     }
   }
 
-  if (dentroDelRadio === false) {
-    const nombre = params.nombreEmpleada ?? 'Una empleada'
-    notificarStaff(nombre + ' ficho fuera del radio esperado en ' + ubicacion.nombre + ' (' + Math.round(distanciaMetros ?? 0) + 'm)', '/admin/fichajes')
-  }
-
+  const base = 'Fichaje de ' + params.tipo + ' registrado en ' + fichaje.ubicacion_nombre
   return {
     ok: true,
-    mensaje: dentroDelRadio === false
-      ? 'Fichaje de ' + params.tipo + ' registrado en ' + ubicacion.nombre + ' (fuera del radio esperado, quedara marcado para revision)' + avisoCuestionario
-      : 'Fichaje de ' + params.tipo + ' registrado en ' + ubicacion.nombre + avisoCuestionario,
+    mensaje: fichaje.dentro_del_radio === false
+      ? base + ' (fuera del radio esperado, quedara marcado para revision)' + avisoCuestionario
+      : base + avisoCuestionario,
   }
 }
 
-export function useCheckIn(empleadaId: string | undefined, nombreEmpleada?: string) {
+// Evita que dos sincronizaciones a la vez envien el mismo fichaje (el servidor tampoco lo duplicaria: usa el id)
+let sincronizando = false
+
+export function useCheckIn(empleadaId: string | undefined) {
   const [procesando, setProcesando] = useState(false)
   const [pendientes, setPendientes] = useState(0)
 
@@ -143,46 +139,45 @@ export function useCheckIn(empleadaId: string | undefined, nombreEmpleada?: stri
 
     setProcesando(true)
     const fechaHoraDispositivo = new Date().toISOString()
+    // Mismo id para el envio y para la cola: si se reintenta, el servidor reconoce el fichaje
+    const id = crypto.randomUUID()
 
     try {
-      if (!navigator.onLine) {
+      const posicion = await capturarPosicion()
+      const encolar = async () => {
         await encolarFichaje({
-          id: crypto.randomUUID(),
+          id,
           empleadaId,
           codigoQr,
           tipo,
           fotoBlob: foto ?? null,
           fotoNombre: foto?.name ?? null,
           fechaHoraDispositivo,
+          posicion,
           cuestionario,
         })
         await actualizarContadorPendientes()
+      }
+
+      if (!navigator.onLine) {
+        await encolar()
         return { ok: true, mensaje: 'Sin conexion: fichaje guardado en el dispositivo, se enviara automaticamente al recuperar senal' }
       }
 
       try {
         return await insertarFichajeRemoto({
+          id,
           empleadaId,
-          nombreEmpleada,
           codigoQr,
           tipo,
           fechaHoraDispositivo,
+          posicion,
           fotoBlob: foto ?? null,
           fotoNombre: foto?.name ?? null,
           cuestionario,
         })
       } catch {
-        await encolarFichaje({
-          id: crypto.randomUUID(),
-          empleadaId,
-          codigoQr,
-          tipo,
-          fotoBlob: foto ?? null,
-          fotoNombre: foto?.name ?? null,
-          fechaHoraDispositivo,
-          cuestionario,
-        })
-        await actualizarContadorPendientes()
+        await encolar()
         return { ok: true, mensaje: 'No se pudo conectar: fichaje guardado en el dispositivo, se reintentara automaticamente' }
       }
     } finally {
@@ -191,26 +186,38 @@ export function useCheckIn(empleadaId: string | undefined, nombreEmpleada?: stri
   }
 
   const sincronizarPendientes = async () => {
-    const items = await obtenerFichajesPendientes()
-    for (const item of items) {
-      const resultado = await insertarFichajeRemoto({
-        empleadaId: item.empleadaId,
-        nombreEmpleada,
-        codigoQr: item.codigoQr,
-        tipo: item.tipo,
-        fechaHoraDispositivo: item.fechaHoraDispositivo,
-        fotoBlob: item.fotoBlob,
-        fotoNombre: item.fotoNombre,
-        cuestionario: item.cuestionario,
-      })
-      if (resultado.ok) {
-        await eliminarFichajePendiente(item.id)
+    if (sincronizando) return
+    sincronizando = true
+    try {
+      const items = await obtenerFichajesPendientes()
+      for (const item of items) {
+        try {
+          const resultado = await insertarFichajeRemoto({
+            id: item.id,
+            empleadaId: item.empleadaId,
+            codigoQr: item.codigoQr,
+            tipo: item.tipo,
+            fechaHoraDispositivo: item.fechaHoraDispositivo,
+            posicion: item.posicion ?? null,
+            fotoBlob: item.fotoBlob,
+            fotoNombre: item.fotoNombre,
+            cuestionario: item.cuestionario,
+          })
+          if (resultado.ok) {
+            await eliminarFichajePendiente(item.id)
+          }
+        } catch {
+          // Sin conexion: se queda en la cola y se sigue con el siguiente en la proxima sincronizacion
+          break
+        }
       }
+      for (const c of await obtenerCuestionariosPendientes()) {
+        if (await insertarCuestionario(c)) await eliminarCuestionarioPendiente(c.id)
+      }
+      await actualizarContadorPendientes()
+    } finally {
+      sincronizando = false
     }
-    for (const c of await obtenerCuestionariosPendientes()) {
-      if (await insertarCuestionario(c)) await eliminarCuestionarioPendiente(c.id)
-    }
-    await actualizarContadorPendientes()
   }
 
   return { registrarFichaje, procesando, pendientes, actualizarContadorPendientes, sincronizarPendientes }

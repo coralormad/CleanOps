@@ -28,7 +28,7 @@ npx supabase login
 npx supabase functions deploy crear-empleada
 ```
 
-There are no automatic SQL migrations — the Postgres schema (tables, RPC functions, RLS policies) is managed in the Supabase project dashboard. The older tables have no schema file, so infer their shape from the columns used in the query call sites (`.select(...)`, `.insert(...)`). The newer features ship idempotent SQL scripts that must be run **manually** in the Supabase SQL Editor: `docs/reposicion*.sql` (Reposición) and `supabase/sql/*.sql` (later phases). Each script states which ones must run before it.
+There are no automatic SQL migrations — the Postgres schema (tables, RPC functions, RLS policies) is managed in the Supabase project dashboard. The older tables have no schema file, so infer their shape from the columns used in the query call sites (`.select(...)`, `.insert(...)`). The newer features ship idempotent SQL scripts that must be run **manually** in the Supabase SQL Editor: `docs/reposicion*.sql` (Reposición) and `supabase/sql/*.sql` (later phases). Each script states which ones must run before it. `supabase/sql/fase5_prueba_fiable.sql` (reliable check-in evidence) must run **before** deploying the frontend that calls `registrar_fichaje`.
 
 ### Environment
 
@@ -38,7 +38,7 @@ The frontend needs `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in `frontend
 
 ### Two roles, two route trees
 
-`useAuth.tsx` (`AuthProvider`/`useAuth`) loads a profile from the `empleadas` table keyed by the Supabase Auth user id, exposing `rol: 'empleada' | 'supervisor' | 'gerencia'`. A deactivated profile (`activo: false`) is force-signed-out, not just hidden client-side.
+`useAuth.tsx` (`AuthProvider`/`useAuth`) loads a profile from the `empleadas` table keyed by the Supabase Auth user id, exposing `rol: 'empleada' | 'supervisor' | 'gerencia'`. A deactivated profile (`activo: false`) is force-signed-out client-side, and also loses access server-side: `get_my_rol()`, `es_staff()` and `es_activa()` all require `activo`, and the Edge Function checks it too.
 
 `App.tsx` defines two route subtrees, each behind `ProtectedRoute` with a `rolesPermitidos` allowlist:
 - `/` (`EmployeeLayout`) — role `empleada`: fichar, horario, historial, justificantes, reposicion.
@@ -54,20 +54,20 @@ Row-querying via the anon key can't reach `auth.users` directly, so where employ
 
 ### Check-in flow and offline queue
 
-`useCheckIn.ts` is the core domain logic:
-1. Look up the scanned QR's site row in `ubicaciones_portales`.
-2. Get geolocation (`lib/geoValidation.ts`, 8s timeout, fails soft to `null`) and compute Haversine distance against the site's `radio_geofence_metros`.
-3. Optionally upload a photo to the `fichajes` storage bucket, tagging it `foto_antes_url`/`foto_despues_url` depending on `entrada`/`salida`.
-4. Insert into `fichajes` with `metodo: 'qr_geo' | 'qr_sin_gps'`, computed distance, and `dentro_del_radio`.
-5. If offline (`!navigator.onLine`) or the insert throws, the check-in is queued in IndexedDB instead (`lib/offlineQueue.ts`, via `idb`) and retried later via `sincronizarPendientes()`.
+`useCheckIn.ts` is the core domain logic. The server, not the phone, decides whether a check-in is inside the geofence:
+1. In `registrarFichaje`, capture the position first (`lib/geoValidation.ts`, 8s timeout, fails soft to `null`). It is captured **before** queueing, so an offline check-in keeps the position where the worker actually was.
+2. Optionally upload a photo to the **private** `fichajes` bucket at `<empleadaId>/<fichajeId>.<ext>`. The DB columns `foto_antes_url`/`foto_despues_url` now store that path (old rows hold a public URL; `rutaDeFoto` in `hooks/useFotoFirmada.ts` handles both). Photos are shown with signed URLs (`components/FotoFichaje.tsx`), never `getPublicUrl`.
+3. Call the Postgres function `registrar_fichaje` (`supabase/sql/fase5_prueba_fiable.sql`) with the QR code, type, captured coordinates, device time, photo path and a client-generated id. The function looks up the site, computes the Haversine distance, sets `metodo` (`qr_geo`/`qr_sin_gps`), `dentro_del_radio` and `fecha_hora_servidor`, clamps a future device time to server time, and for an out-of-radius check-in inserts the staff notification itself. Employees can no longer insert into `fichajes` directly (RLS: staff only, for the manual supervisor close-out in `useCerrarFichaje`).
+4. The id makes the call idempotent: re-sending the same id returns the existing check-in instead of duplicating it.
+5. If offline (`!navigator.onLine`) or the call fails with a network error (supabase-js returns an error with no `code`, it does not throw), the check-in is queued in IndexedDB (`lib/offlineQueue.ts`, via `idb`, same id, with the captured position) and retried via `sincronizarPendientes()`. Definitive server rejections (unknown QR, deactivated account) return `ok: false` and are not queued.
 
 If you touch check-in logic, preserve the offline-first contract: a `registrarFichaje` call must never fail outright due to connectivity — it should queue and report success with a "saved offline" message.
 
-Out-of-geofence check-ins aren't blocked, just flagged (`dentro_del_radio: false`) and trigger a staff notification via `lib/notificaciones.ts` (`notificarStaff`) for later review.
+Out-of-geofence check-ins aren't blocked, just flagged (`dentro_del_radio: false`). Limit: coordinates still come from the phone, so a spoofed GPS cannot be detected; the server only guarantees that distance, radius and time are not client-supplied.
 
 ### Notifications
 
-`notificaciones` rows have a `destino` of `'staff'` or `'empleada_especifica'` (+ `destinatario_id`). `notificarStaff`/`notificarEmpleada` (`lib/notificaciones.ts`) insert them; `useNotificaciones.ts` reads them scoped by role and exposes `marcarLeida`/`marcarTodasLeidas`. `NotificationBell.tsx` is the shared UI entry point for both layouts. Its dropdown has *Todas* / *Reposición* filters (Reposición = notifications whose `enlace` contains `reposicion`, with its own unread count; "mark all read" acts only on the visible ones).
+`notificaciones` rows have a `destino` of `'staff'` or `'empleada_especifica'` (+ `destinatario_id`). `notificarStaff`/`notificarEmpleada` (`lib/notificaciones.ts`) insert them (RLS: any active employee may notify staff, only staff may notify a specific employee, and `enlace` must be an internal path starting with `/`; the out-of-radius notice is created by `registrar_fichaje`, not the client); `useNotificaciones.ts` reads them scoped by role and exposes `marcarLeida`/`marcarTodasLeidas`. `NotificationBell.tsx` is the shared UI entry point for both layouts. Its dropdown has *Todas* / *Reposición* filters (Reposición = notifications whose `enlace` contains `reposicion`, with its own unread count; "mark all read" acts only on the visible ones).
 
 ### Privileged operations go through the Edge Function
 
@@ -94,7 +94,7 @@ Cleaning staff request supplies per site; admins manage the catalogue, compare s
 
 ### Reports/exports
 
-`InformesPage.tsx` composes report data from hooks like `useInformeFueraDeRadio.ts`, `useAdminFichajes.ts`, etc., and exports via `lib/excelExport.ts` (xlsx) or `lib/csvExport.ts`.
+`InformesPage.tsx` composes report data from hooks like `useInformeFueraDeRadio.ts`, `useAdminFichajes.ts`, etc., and exports via `lib/excelExport.ts` (`write-excel-file`, loaded on demand) or `lib/csvExport.ts`.
 
 ### Styling and PWA
 
