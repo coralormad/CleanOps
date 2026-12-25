@@ -1,5 +1,5 @@
 -- Fase 4: conservar los fichajes y cortar el acceso a las cuentas inactivas.
--- Ejecutar manualmente en el SQL Editor de Supabase, DESPUES de todos los demas scripts. Idempotente.
+-- Ejecutar manualmente en el SQL Editor de Supabase, DESPUES de todos los demas scripts (fase4_seguridad_f1.sql incluido). Idempotente.
 -- Si se crea una tabla nueva mas adelante, volver a ejecutarlo para protegerla.
 
 begin;

@@ -4,7 +4,8 @@ export function descargarCSV(nombreArchivo: string, filas: Record<string, string
   const columnas = Object.keys(filas[0])
 
   const escapar = (valor: string | number) => {
-    const texto = String(valor)
+    // Evita inyeccion de formulas: un texto que empiece por = + - @ se trata como formula en Excel
+    const texto = typeof valor === 'string' && /^[=+\-@\t\r]/.test(valor) ? "'" + valor : String(valor)
     if (texto.includes(';') || texto.includes('"') || texto.includes('\n')) {
       return '"' + texto.replace(/"/g, '""') + '"'
     }
