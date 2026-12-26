@@ -97,7 +97,7 @@ Por defecto, el cliente **no ve** el nombre ni la hora de la trabajadora. Mostra
 ## 10. Decisiones abiertas
 
 1. ~~¿Enviar el enlace desde la app o que el supervisor lo copie?~~ **Resuelto: lo copia el supervisor.**
-2. ¿Mostrar entrada y salida al cliente? (Por defecto: no.)
+2. ~~¿Mostrar entrada y salida al cliente?~~ **Resuelto: no.** El cliente no ve horas ni datos de la trabajadora.
 3. Caducidad y número de fotos por defecto.
 4. Plazo de conservación de las fotos.
 
