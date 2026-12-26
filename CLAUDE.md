@@ -28,7 +28,7 @@ npx supabase login
 npx supabase functions deploy crear-empleada
 ```
 
-There are no automatic SQL migrations — the Postgres schema (tables, RPC functions, RLS policies) is managed in the Supabase project dashboard. The older tables have no schema file, so infer their shape from the columns used in the query call sites (`.select(...)`, `.insert(...)`). The newer features ship idempotent SQL scripts that must be run **manually** in the Supabase SQL Editor: `docs/reposicion*.sql` (Reposición) and `supabase/sql/*.sql` (later phases). Each script states which ones must run before it. `supabase/sql/fase5_prueba_fiable.sql` (reliable check-in evidence) must run **before** deploying the frontend that calls `registrar_fichaje`.
+There are no automatic SQL migrations — the Postgres schema (tables, RPC functions, RLS policies) is managed in the Supabase project dashboard. The older tables have no schema file, so infer their shape from the columns used in the query call sites (`.select(...)`, `.insert(...)`). The newer features ship idempotent SQL scripts that must be run **manually** in the Supabase SQL Editor: `docs/reposicion*.sql` (Reposición) and `supabase/sql/*.sql` (later phases). Each script states which ones must run before it. `supabase/sql/fase5_prueba_fiable.sql` (reliable check-in evidence) must run **before** deploying the frontend that calls `registrar_fichaje`. `supabase/sql/fase6_integridad_cuentas.sql` runs last: fichajes block the deletion of their employee or site, and inactive accounts are cut off on every table by restrictive RLS policies (re-run it after adding a table).
 
 ### Environment
 
