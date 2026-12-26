@@ -15,6 +15,12 @@ export interface CuestionarioPendiente {
   respuestas: RespuestaCuestionario[]
 }
 
+// Posicion tomada en el momento del fichaje (no al sincronizar)
+export interface PosicionCapturada {
+  latitud: number
+  longitud: number
+}
+
 export interface FichajePendiente {
   id: string
   empleadaId: string
@@ -23,6 +29,8 @@ export interface FichajePendiente {
   fotoBlob: Blob | null
   fotoNombre: string | null
   fechaHoraDispositivo: string
+  // Los fichajes encolados antes de este campo no lo tienen: se envian sin GPS
+  posicion?: PosicionCapturada | null
   cuestionario?: RespuestaCuestionario[]
 }
 
