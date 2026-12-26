@@ -10,7 +10,7 @@ El staff genera un enlace para un fichaje concreto. El cliente lo abre, sube fot
 
 1. Supervisor abre un fichaje en `/admin/fichajes` y pulsa **Enlace para el cliente**.
 2. Edge Function `crear-enlace-fotos` (service role) genera un token, guarda solo su hash y devuelve la URL una vez.
-3. El supervisor envía la URL al cliente (copiar o email desde la app).
+3. El supervisor copia la URL y la envía al cliente por su propio medio (el enlace no se manda desde la app).
 4. El cliente abre `/fotos/<token>`, ve el nombre del edificio y la fecha del servicio, y sube hasta N fotos.
 5. Edge Function `subir-foto-cliente` valida el token, guarda la foto y registra la hora de recepción.
 6. El supervisor ve las fotos junto al fichaje, con la marca "recibida el … (servidor)".
@@ -96,7 +96,7 @@ Por defecto, el cliente **no ve** el nombre ni la hora de la trabajadora. Mostra
 
 ## 10. Decisiones abiertas
 
-1. ¿Enviar el enlace desde la app (email) o que el supervisor lo copie?
+1. ~~¿Enviar el enlace desde la app o que el supervisor lo copie?~~ **Resuelto: lo copia el supervisor.**
 2. ¿Mostrar entrada y salida al cliente? (Por defecto: no.)
 3. Caducidad y número de fotos por defecto.
 4. Plazo de conservación de las fotos.
