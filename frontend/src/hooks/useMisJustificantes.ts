@@ -44,7 +44,7 @@ export function useMisJustificantes(empleadaId: string | undefined, nombreEmplea
   }, [cargar])
 
   const crear = async (datos: NuevoJustificante): Promise<{ ok: boolean; mensaje: string }> => {
-    if (!empleadaId) return { ok: false, mensaje: 'No hay sesion activa' }
+    if (!empleadaId) return { ok: false, mensaje: 'No hay sesión activa' }
     setGuardando(true)
 
     const { error } = await supabase.from('justificantes').insert({

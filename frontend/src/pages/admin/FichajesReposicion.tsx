@@ -3,8 +3,9 @@ import { useAuth } from '../../hooks/useAuth'
 import { useAdminFichajes } from '../../hooks/useAdminFichajes'
 import { useReposiciones } from '../../hooks/useReposiciones'
 import { filtrarPorFechas, resumir, agruparPorPortal } from '../../lib/informeReposicion'
-import { formatearFechaHora, badgeEstadoReposicion } from '../../lib/formato'
+import { formatearFechaHora } from '../../lib/formato'
 import { Skeleton } from '../../components/Skeleton'
+import { InsigniaEstado } from '../../components/InsigniaEstado'
 
 function hoyISO(dias = 0): string {
   const d = new Date()
@@ -96,7 +97,7 @@ export function TabReposicionFichajes() {
               <p className="text-sm font-medium text-ink truncate">{r.cantidad} {r.productos?.unidad ?? 'ud.'} · {r.productos?.nombre ?? 'Producto eliminado'}</p>
               <p className="text-xs text-muted truncate">{r.empleadas?.nombre_completo ?? 'Empleada desconocida'} · {r.ubicaciones_portales?.nombre ?? 'Portal desconocido'} · {formatearFechaHora(r.created_at)}</p>
             </div>
-            <span className={`text-xs px-2 py-1 rounded-full shrink-0 ${badgeEstadoReposicion(r.estado)}`}>{r.estado}</span>
+            <InsigniaEstado estado={r.estado} />
           </div>
         ))}
       </div>

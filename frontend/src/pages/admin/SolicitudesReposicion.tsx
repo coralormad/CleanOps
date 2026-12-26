@@ -2,9 +2,11 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
 import { useReposiciones, type EstadoReposicion } from '../../hooks/useReposiciones'
-import { formatearFechaHora, badgeEstadoReposicion } from '../../lib/formato'
+import { formatearFechaHora } from '../../lib/formato'
 import { Skeleton } from '../../components/Skeleton'
 import { Alert } from '../../components/Alert'
+import { InsigniaEstado } from '../../components/InsigniaEstado'
+import { Filtros } from '../../components/Filtros'
 
 type Filtro = EstadoReposicion | 'todas'
 
@@ -30,11 +32,7 @@ export function TabReposicionSolicitudes() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
-        {FILTROS.map((f) => (
-          <button key={f} onClick={() => setFiltro(f)} className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${filtro === f ? 'border-primary bg-primary/5 text-primary' : 'border-black/10 bg-white text-muted'}`}>
-            {f} ({cuenta(f)})
-          </button>
-        ))}
+        <Filtros opciones={FILTROS} activo={filtro} onCambiar={setFiltro} cuenta={cuenta} />
         <Link to="/admin/reposicion" className="ml-auto text-xs text-primary flex items-center gap-1 hover:underline">
           Catálogo y exportación <ArrowRight size={12} />
         </Link>
@@ -52,16 +50,16 @@ export function TabReposicionSolicitudes() {
               {r.notas && <p className="text-xs text-muted mt-1">“{r.notas}”</p>}
             </div>
             <div className="flex flex-col items-end gap-2 shrink-0">
-              <span className={`text-xs px-2 py-1 rounded-full ${badgeEstadoReposicion(r.estado)}`}>{r.estado}</span>
+              <InsigniaEstado estado={r.estado} />
               <div className="flex gap-2">
                 {r.estado === 'pendiente' && (
                   <>
-                    <button onClick={() => actuar(r.id, 'aprobada')} className="text-xs bg-success text-white rounded-lg px-3 py-1.5 font-medium transition-transform hover:scale-[1.03]">Aprobar</button>
-                    <button onClick={() => actuar(r.id, 'rechazada')} className="text-xs bg-danger text-white rounded-lg px-3 py-1.5 font-medium transition-transform hover:scale-[1.03]">Rechazar</button>
+                    <button onClick={() => actuar(r.id, 'aprobada')} className="text-xs bg-success text-white hover:bg-success/90 rounded-lg px-3 py-1.5 font-medium">Aprobar</button>
+                    <button onClick={() => actuar(r.id, 'rechazada')} className="text-xs bg-danger-bg text-danger hover:bg-danger/15 rounded-lg px-3 py-1.5 font-medium">Rechazar</button>
                   </>
                 )}
                 {r.estado === 'aprobada' && (
-                  <button onClick={() => actuar(r.id, 'entregada')} className="text-xs bg-primary text-white rounded-lg px-3 py-1.5 font-medium transition-transform hover:scale-[1.03]">Marcar entregada</button>
+                  <button onClick={() => actuar(r.id, 'entregada')} className="text-xs bg-primary text-white rounded-lg px-3 py-1.5 font-medium">Marcar entregada</button>
                 )}
               </div>
             </div>

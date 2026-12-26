@@ -34,6 +34,7 @@ export function usePortalCliente() {
   const [fotos, setFotos] = useState<FotoCliente[]>([])
   const [solicitudes, setSolicitudes] = useState<SolicitudCliente[]>([])
   const [cargando, setCargando] = useState(true)
+  const [error, setError] = useState(false)
 
   useEffect(() => {
     let cancelado = false
@@ -45,6 +46,7 @@ export function usePortalCliente() {
         supabase.from('solicitudes_reposicion').select('id, cantidad, estado, created_at, productos ( nombre, unidad ), ubicaciones_portales ( nombre )').order('created_at', { ascending: false }).limit(200),
       ])
       if (cancelado) return
+      setError([t, i, r, s].some((res) => res.error))
 
       const crudosTurnos = (t.data ?? []) as unknown as {
         empleada_id: string
@@ -81,5 +83,5 @@ export function usePortalCliente() {
     }
   }, [])
 
-  return { turnos, inspecciones, fotos, solicitudes, cargando }
+  return { turnos, inspecciones, fotos, solicitudes, cargando, error }
 }

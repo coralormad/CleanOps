@@ -1,27 +1,47 @@
-import type { ReactNode } from 'react'
+import { useEffect, useId, useRef, type ReactNode } from 'react'
 import { X } from 'lucide-react'
 
 interface Props {
   titulo: string
   onCerrar: () => void
+  /** Con false, tocar fuera no cierra: para formularios donde se perderían las respuestas */
+  cerrarAlTocarFuera?: boolean
   children: ReactNode
 }
 
-export function Modal({ titulo, onCerrar, children }: Props) {
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-black/40" onClick={onCerrar} />
+// <dialog> nativo: atrapa el foco, cierra con Escape y se pinta por encima de todo
+export function Modal({ titulo, onCerrar, cerrarAlTocarFuera = true, children }: Props) {
+  const ref = useRef<HTMLDialogElement>(null)
+  const tituloId = useId()
 
-      <div className="relative bg-white border border-black/5 rounded-2xl shadow-lg w-full max-w-md animate-fade-in-up">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-black/5">
-          <h3 className="font-display font-bold text-ink text-sm">{titulo}</h3>
-          <button onClick={onCerrar} className="text-muted hover:text-ink transition-colors" aria-label="Cerrar">
+  useEffect(() => {
+    const dialogo = ref.current
+    if (dialogo && !dialogo.open) dialogo.showModal()
+    return () => dialogo?.close()
+  }, [])
+
+  return (
+    <dialog
+      ref={ref}
+      aria-labelledby={tituloId}
+      className="dialogo"
+      onCancel={(e) => {
+        e.preventDefault()
+        onCerrar()
+      }}
+      onClick={(e) => {
+        if (cerrarAlTocarFuera && e.target === e.currentTarget) onCerrar()
+      }}
+    >
+      <div>
+        <div className="sticky top-0 z-10 bg-[#fff] flex items-center justify-between gap-3 pl-5 pr-3 py-2.5 border-b border-black/5">
+          <h3 id={tituloId} className="font-display font-bold text-ink">{titulo}</h3>
+          <button type="button" onClick={onCerrar} className="w-11 h-11 -mr-1 grid place-items-center rounded-full text-muted hover:text-ink hover:bg-black/5" aria-label="Cerrar">
             <X size={18} />
           </button>
         </div>
-
         <div className="p-5">{children}</div>
       </div>
-    </div>
+    </dialog>
   )
 }

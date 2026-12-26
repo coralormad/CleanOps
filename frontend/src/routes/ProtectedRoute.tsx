@@ -11,7 +11,7 @@ export function ProtectedRoute({ children, rolesPermitidos }: Props) {
   const { perfil, cargando } = useAuth()
   const location = useLocation()
 
-  if (cargando) return <p className="text-center mt-20">Cargando...</p>
+  if (cargando) return <p role="status" className="min-h-dvh grid place-items-center text-sm text-muted">Cargando…</p>
   // Se recuerda la ruta pedida para volver a ella tras iniciar sesión (p. ej. el enlace de una notificación)
   if (!perfil) return <Navigate to="/login" replace state={{ desde: location.pathname + location.search }} />
 

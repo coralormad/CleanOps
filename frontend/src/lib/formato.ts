@@ -12,8 +12,17 @@ export function formatearHoras(horas: number): string {
   return h + 'h ' + m + 'm'
 }
 
-export function badgeEstadoReposicion(estado: string): string {
-  if (estado === 'aprobada' || estado === 'entregada') return 'bg-success-bg text-success'
-  if (estado === 'rechazada') return 'bg-danger-bg text-danger'
-  return 'bg-warning-bg text-warning'
+export function iniciales(nombre: string | undefined): string {
+  return (nombre ?? '')
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((p) => [...p][0] ?? '')
+    .join('')
+    .toUpperCase()
+}
+
+// Fecha suelta 'AAAA-MM-DD', sin que la zona horaria la mueva de día
+export function formatearDia(dia: string): string {
+  return new Date(dia + 'T12:00:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' })
 }

@@ -13,8 +13,8 @@ const estilos: Record<AlertType, { bg: string; text: string; Icon: typeof CheckC
 export function Alert({ type, children }: { type: AlertType; children: ReactNode }) {
   const { bg, text, Icon } = estilos[type]
   return (
-    <div className={`flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm animate-fade-in-up ${bg} ${text}`}>
-      <Icon size={16} className="shrink-0" />
+    <div role={type === 'error' ? 'alert' : 'status'} className={`flex items-start gap-2 rounded-lg px-4 py-2.5 text-sm aparecer ${bg} ${text}`}>
+      <Icon size={16} aria-hidden="true" className="shrink-0 mt-0.5" />
       <span>{children}</span>
     </div>
   )

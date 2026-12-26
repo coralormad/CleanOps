@@ -10,7 +10,7 @@ interface Props {
   onCerrar: () => void
 }
 
-// Asignacion de productos de limpieza a un edificio (base del cuestionario de fin de turno)
+// Asignación de productos de limpieza a un edificio (base del cuestionario de fin de turno)
 export function ProductosEdificioModal({ ubicacionId, nombreEdificio, onCerrar }: Props) {
   const { productos, cargando: cargandoProductos } = useProductos(true)
   const { asignados, cargando, guardando, guardar } = useProductosUbicacion(ubicacionId)
@@ -35,12 +35,12 @@ export function ProductosEdificioModal({ ubicacionId, nombreEdificio, onCerrar }
         <p className="text-xs text-muted">Estos productos aparecen en el cuestionario de fin de turno de este edificio.</p>
 
         {(cargando || cargandoProductos) && <p className="text-sm text-muted">Cargando...</p>}
-        {!cargando && !cargandoProductos && productos.length === 0 && <p className="text-sm text-muted">No hay productos activos todavia.</p>}
+        {!cargando && !cargandoProductos && productos.length === 0 && <p className="text-sm text-muted">No hay productos activos todavía.</p>}
 
         <div className="max-h-64 overflow-y-auto divide-y divide-black/5">
           {productos.map((p) => (
-            <label key={p.id} className="flex items-center gap-3 py-2 text-sm text-ink cursor-pointer">
-              <input type="checkbox" checked={seleccion.includes(p.id)} onChange={() => alternar(p.id)} className="size-4" />
+            <label key={p.id} className="flex items-center gap-3 min-h-11 py-1.5 text-sm text-ink cursor-pointer">
+              <input type="checkbox" checked={seleccion.includes(p.id)} onChange={() => alternar(p.id)} className="size-5" />
               <span>{p.nombre} <span className="text-muted">({p.unidad})</span></span>
             </label>
           ))}

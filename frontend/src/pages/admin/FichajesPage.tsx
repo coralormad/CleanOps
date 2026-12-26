@@ -3,24 +3,24 @@ import { Building2, Clock, Navigation, ScanLine, FlaskConical } from 'lucide-rea
 import { useAuth } from '../../hooks/useAuth'
 import { useAdminFichajes } from '../../hooks/useAdminFichajes'
 import { Skeleton } from '../../components/Skeleton'
+import { InsigniaEstado } from '../../components/InsigniaEstado'
+import { Pestanas } from '../../components/Pestanas'
 import { TabReposicionFichajes } from './FichajesReposicion'
+import { formatearFechaHora } from '../../lib/formato'
 
 type Filtro = 'todos' | 'pendiente' | 'aprobado' | 'rechazado'
 
-function badgeStyle(estado: string) {
-  if (estado === 'aprobado') return 'bg-success-bg text-success'
-  if (estado === 'rechazado') return 'bg-danger-bg text-danger'
-  return 'bg-warning-bg text-warning'
-}
+const METODOS: Record<string, string> = { qr_geo: 'QR con GPS', qr_sin_gps: 'QR sin GPS', manual_supervisor: 'Cierre manual' }
 
 function Pill({ etiqueta, valor, activo, color, onClick }: { etiqueta: string; valor: number; activo: boolean; color: string; onClick: () => void }) {
   return (
     <button
       onClick={onClick}
-      className={`flex-1 min-w-[120px] rounded-2xl border p-4 text-left transition-all hover:-translate-y-0.5 ${activo ? 'border-primary bg-primary/5 shadow-sm' : 'border-black/5 bg-white hover:shadow-sm'}`}
+      aria-pressed={activo}
+      className={`flex-1 min-w-0 rounded-2xl border p-3 sm:p-4 text-left ${activo ? 'border-primary bg-primary/5 shadow-sm' : 'border-black/5 bg-white hover:border-black/20'}`}
     >
       <p className={`text-xs mb-1 ${color}`}>{etiqueta}</p>
-      <p className="font-display font-bold text-xl text-ink">{valor}</p>
+      <p className="font-display font-bold text-2xl text-ink tabular-nums">{valor}</p>
     </button>
   )
 }
@@ -40,7 +40,7 @@ function TabFichajes() {
 
   return (
     <div className="space-y-4">
-      <div className="flex gap-3 flex-wrap">
+      <div className="flex gap-2 sm:gap-3">
         <Pill etiqueta="Pendientes" valor={conteos.pendiente} activo={filtro === 'pendiente'} color="text-warning" onClick={() => setFiltro(filtro === 'pendiente' ? 'todos' : 'pendiente')} />
         <Pill etiqueta="Aprobados" valor={conteos.aprobado} activo={filtro === 'aprobado'} color="text-success" onClick={() => setFiltro(filtro === 'aprobado' ? 'todos' : 'aprobado')} />
         <Pill etiqueta="Rechazados" valor={conteos.rechazado} activo={filtro === 'rechazado'} color="text-danger" onClick={() => setFiltro(filtro === 'rechazado' ? 'todos' : 'rechazado')} />
@@ -68,11 +68,11 @@ function TabFichajes() {
         </div>
       )}
 
-      {!cargando && visibles.map((f, i) => (
+      {!cargando && visibles.map((f) => (
         <div
           key={f.id}
-          className="bg-white border border-black/5 rounded-2xl shadow-sm p-4 space-y-3 transition-all duration-200 hover:shadow-md animate-fade-in-up"
-          style={{ animationDelay: `${i * 25}ms` }}
+          className="bg-white border border-black/5 rounded-2xl shadow-sm p-4 space-y-3 hover:shadow-md"
+         
         >
           <div className="flex justify-between items-start gap-3">
             <div>
@@ -84,10 +84,10 @@ function TabFichajes() {
                   <Building2 size={12} /> {f.ubicaciones_portales?.nombre ?? 'Edificio desconocido'}
                 </span>
                 <span className="flex items-center gap-1">
-                  <Clock size={12} /> {new Date(f.fecha_hora_dispositivo).toLocaleString()}
+                  <Clock size={12} /> {formatearFechaHora(f.fecha_hora_dispositivo)}
                 </span>
                 <span className="flex items-center gap-1">
-                  <ScanLine size={12} /> {f.metodo}
+                  <ScanLine size={12} /> {METODOS[f.metodo] ?? f.metodo}
                 </span>
                 {f.distancia_metros !== null && (
                   <span className={`flex items-center gap-1 ${f.dentro_del_radio === false ? 'text-danger font-medium' : ''}`}>
@@ -96,9 +96,7 @@ function TabFichajes() {
                 )}
               </div>
             </div>
-            <span className={`shrink-0 text-xs px-2.5 py-1 rounded-full font-medium ${badgeStyle(f.estado_revision)}`}>
-              {f.estado_revision}
-            </span>
+            <InsigniaEstado estado={f.estado_revision} />
           </div>
 
           {(f.foto_antes_url || f.foto_despues_url) && (
@@ -106,13 +104,13 @@ function TabFichajes() {
               {f.foto_antes_url && (
                 <div className="space-y-1">
                   <p className="text-xs text-muted">Antes</p>
-                  <img src={f.foto_antes_url} alt="Foto antes" className="w-28 h-28 object-cover rounded-xl transition-transform hover:scale-105 cursor-pointer border border-black/5" />
+                  <img src={f.foto_antes_url} alt="Foto de antes" className="w-28 h-28 object-cover rounded-xl border border-black/5" />
                 </div>
               )}
               {f.foto_despues_url && (
                 <div className="space-y-1">
-                  <p className="text-xs text-muted">Despues</p>
-                  <img src={f.foto_despues_url} alt="Foto despues" className="w-28 h-28 object-cover rounded-xl transition-transform hover:scale-105 cursor-pointer border border-black/5" />
+                  <p className="text-xs text-muted">Después</p>
+                  <img src={f.foto_despues_url} alt="Foto de después" className="w-28 h-28 object-cover rounded-xl border border-black/5" />
                 </div>
               )}
             </div>
@@ -132,10 +130,10 @@ function TabFichajes() {
 
           {f.estado_revision === 'pendiente' && (
             <div className="flex gap-2 pt-1">
-              <button onClick={() => revisar(f.id, 'aprobado')} className="text-xs bg-success text-white rounded-lg px-3 py-1.5 font-medium transition-transform hover:scale-[1.03]">
+              <button onClick={() => revisar(f.id, 'aprobado')} className="flex-1 sm:flex-none text-xs bg-success text-white hover:bg-success/90 rounded-lg px-4 py-2 font-medium">
                 Aprobar
               </button>
-              <button onClick={() => revisar(f.id, 'rechazado')} className="text-xs bg-danger text-white rounded-lg px-3 py-1.5 font-medium transition-transform hover:scale-[1.03]">
+              <button onClick={() => revisar(f.id, 'rechazado')} className="flex-1 sm:flex-none text-xs bg-danger-bg text-danger hover:bg-danger/15 rounded-lg px-4 py-2 font-medium">
                 Rechazar
               </button>
             </div>
@@ -145,7 +143,7 @@ function TabFichajes() {
 
       {!cargando && visibles.length === 0 && (
         <p className="text-sm text-muted">
-          {filtro === 'todos' ? 'No hay fichajes todavia.' : `No hay fichajes con estado "${filtro}".`}
+          {filtro === 'todos' ? 'No hay fichajes todavía.' : `No hay fichajes con estado "${filtro}".`}
         </p>
       )}
     </div>
@@ -156,13 +154,7 @@ export function FichajesPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex gap-2 border-b border-black/5">
-        {([['fichajes', 'Fichajes'], ['reposicion', 'Reposición']] as const).map(([id, etiqueta]) => (
-          <button key={id} onClick={() => setTab(id)} className={`px-4 py-2.5 text-sm font-medium border-b-2 transition-colors ${tab === id ? 'border-primary text-primary' : 'border-transparent text-muted'}`}>
-            {etiqueta}
-          </button>
-        ))}
-      </div>
+      <Pestanas opciones={[{ id: 'fichajes', etiqueta: 'Fichajes' }, { id: 'reposicion', etiqueta: 'Reposición' }]} activa={tab} onCambiar={setTab} />
       {tab === 'fichajes' && <TabFichajes />}
       {tab === 'reposicion' && <TabReposicionFichajes />}
     </div>

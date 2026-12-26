@@ -8,12 +8,14 @@ import { Skeleton } from '../../components/Skeleton'
 import { Alert } from '../../components/Alert'
 import { ProductosEdificioModal } from '../../components/ProductosEdificioModal'
 import SelectorDias from '../../components/SelectorDias'
+import { Pestanas } from '../../components/Pestanas'
 import { TabReposicionConfiguracion } from './ConfiguracionReposicion'
 import { TabAccesosCliente } from './ConfiguracionClientes'
+import { BotonConfirmar } from '../../components/BotonConfirmar'
 
 type Tab = 'ubicaciones' | 'turnos' | 'reposicion' | 'clientes'
 
-const DIAS_SEMANA = ['', 'Lunes', 'Martes', 'Miercoles', 'Jueves', 'Viernes', 'Sabado', 'Domingo']
+const DIAS_SEMANA = ['', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo']
 
 interface FormUbicacionProps {
   crear: ReturnType<typeof useUbicaciones>['crear']
@@ -36,7 +38,7 @@ function FormNuevaUbicacion({ crear, guardando, onCreada }: FormUbicacionProps) 
     const rad = parseInt(radio, 10)
 
     if (!nombre.trim() || latitud === null || longitud === null || isNaN(rad)) {
-      setError('Escribe un nombre, busca y selecciona una direccion, y revisa el radio.')
+      setError('Escribe un nombre, busca y selecciona una dirección, y revisa el radio.')
       return
     }
 
@@ -57,29 +59,29 @@ function FormNuevaUbicacion({ crear, guardando, onCreada }: FormUbicacionProps) 
 
   return (
     <form onSubmit={handleSubmit} className="bg-white border border-black/5 rounded-2xl shadow-sm p-5 space-y-3">
-      <h3 className="font-display font-bold text-ink text-sm">Añadir nueva ubicacion</h3>
+      <h3 className="font-display font-bold text-ink text-sm">Añadir nueva ubicación</h3>
 
-      <input type="text" placeholder="Nombre del edificio (interno, para identificarlo)" value={nombre} onChange={(e) => setNombre(e.target.value)} className="w-full border border-black/10 rounded-lg px-3 py-2 text-sm transition-shadow focus:outline-none focus:ring-2 focus:ring-primary/30" required />
+      <input type="text" placeholder="Nombre del edificio (interno, para identificarlo)" value={nombre} onChange={(e) => setNombre(e.target.value)} className="w-full border border-black/10 rounded-lg px-3 py-2 text-sm" required />
 
       <DireccionBuscador onSeleccionar={(dir, lat, lon) => { setDireccion(dir); setLatitud(lat || null); setLongitud(lon || null) }} />
 
-      <div>
-        <label className="text-xs text-muted block mb-1">Radio de tolerancia GPS (metros)</label>
-        <input type="number" value={radio} onChange={(e) => setRadio(e.target.value)} className="w-32 border border-black/10 rounded-lg px-3 py-2 text-sm transition-shadow focus:outline-none focus:ring-2 focus:ring-primary/30" />
-      </div>
+      <label className="block">
+        <span className="text-xs text-muted block mb-1">Radio de tolerancia GPS (metros)</span>
+        <input type="number" value={radio} onChange={(e) => setRadio(e.target.value)} className="w-32 border border-black/10 rounded-lg px-3 py-2 text-sm" />
+      </label>
 
       {error && <Alert type="error">{error}</Alert>}
 
-      <button type="submit" disabled={guardando} className="bg-primary hover:bg-primary-dark transition-colors text-white font-medium rounded-lg px-4 py-2 text-sm">
-        {guardando ? 'Creando...' : 'Crear ubicacion'}
+      <button type="submit" disabled={guardando} className="bg-primary hover:bg-primary-dark text-white font-medium rounded-lg px-4 py-2 text-sm">
+        {guardando ? 'Creando...' : 'Crear ubicación'}
       </button>
 
-      <p className="text-xs text-muted">El codigo QR se genera solo. Copialo de la lista de abajo y pegalo en un generador de QR externo para imprimirlo, igual que hicimos con TEST-001.</p>
+      <p className="text-xs text-muted">El código QR se genera solo. Cópialo de la lista de abajo y pégalo en un generador de QR externo para imprimirlo.</p>
     </form>
   )
 }
 
-function FilaUbicacion({ ubicacion, indice }: { ubicacion: Ubicacion; indice: number }) {
+function FilaUbicacion({ ubicacion }: { ubicacion: Ubicacion }) {
   const [copiado, setCopiado] = useState(false)
   const [verProductos, setVerProductos] = useState(false)
 
@@ -90,16 +92,16 @@ function FilaUbicacion({ ubicacion, indice }: { ubicacion: Ubicacion; indice: nu
   }
 
   return (
-    <div className="flex items-center justify-between px-5 py-3.5 gap-3 transition-colors hover:bg-black/[0.02] animate-fade-in-up" style={{ animationDelay: `${indice * 30}ms` }}>
-      <div className="min-w-0">
+    <div className="flex flex-wrap items-center gap-2 px-5 py-3.5">
+      <div className="min-w-0 basis-full sm:basis-0 sm:flex-1">
         <p className="text-sm font-medium text-ink truncate">{ubicacion.nombre}</p>
-        <p className="text-xs text-muted truncate">{ubicacion.direccion || 'Sin direccion'} - radio {ubicacion.radio_geofence_metros}m</p>
+        <p className="text-xs text-muted truncate">{ubicacion.direccion || 'Sin dirección'} - radio {ubicacion.radio_geofence_metros}m</p>
       </div>
-      <button onClick={() => setVerProductos(true)} className="shrink-0 flex items-center gap-1.5 text-xs bg-black/5 hover:bg-black/10 transition-all hover:scale-[1.03] rounded-lg px-3 py-1.5">
+      <button onClick={() => setVerProductos(true)} className="shrink-0 flex items-center gap-1.5 text-xs bg-black/5 hover:bg-black/10 rounded-lg px-3 py-1.5">
         <Package size={13} /> Productos
       </button>
       {verProductos && <ProductosEdificioModal ubicacionId={ubicacion.id} nombreEdificio={ubicacion.nombre} onCerrar={() => setVerProductos(false)} />}
-      <button onClick={copiar} className="shrink-0 flex items-center gap-1.5 text-xs bg-black/5 hover:bg-black/10 transition-all hover:scale-[1.03] rounded-lg px-3 py-1.5 font-mono">
+      <button onClick={copiar} className="shrink-0 flex items-center gap-1.5 text-xs bg-black/5 hover:bg-black/10 rounded-lg px-3 py-1.5 font-mono">
         {copiado ? <Check size={13} className="text-success" /> : <Copy size={13} />}
         {ubicacion.codigo_qr}
       </button>
@@ -130,8 +132,8 @@ function TabUbicaciones() {
               ))}
             </div>
           )}
-          {!cargando && ubicaciones.map((u, i) => <FilaUbicacion key={u.id} ubicacion={u} indice={i} />)}
-          {!cargando && ubicaciones.length === 0 && <p className="text-sm text-muted p-5">No hay ubicaciones registradas todavia.</p>}
+          {!cargando && ubicaciones.map((u) => <FilaUbicacion key={u.id} ubicacion={u} />)}
+          {!cargando && ubicaciones.length === 0 && <p className="text-sm text-muted p-5">No hay ubicaciones registradas todavía.</p>}
         </div>
       </div>
     </div>
@@ -155,12 +157,12 @@ function FormNuevoTurno({ crear, guardando, onCreado }: { crear: ReturnType<type
     setError(null)
 
     if (!empleadaId || !ubicacionId) {
-      setError('Selecciona una empleada y una ubicacion.')
+      setError('Selecciona una empleada y una ubicación.')
       return
     }
 
     if (diasSemana.length === 0) {
-      setError('Selecciona al menos un dia.')
+      setError('Selecciona al menos un día.')
       return
     }
 
@@ -196,19 +198,19 @@ function FormNuevoTurno({ crear, guardando, onCreado }: { crear: ReturnType<type
       <SelectorDias seleccionados={diasSemana} onChange={setDiasSemana} />
 
       <div className="grid grid-cols-2 gap-3">
-        <div>
-          <label className="text-xs text-muted block mb-1">Hora de inicio</label>
+        <label className="block">
+          <span className="text-xs text-muted block mb-1">Hora de inicio</span>
           <input type="time" value={horaInicio} onChange={(e) => setHoraInicio(e.target.value)} className="w-full border border-black/10 rounded-lg px-3 py-2 text-sm" />
-        </div>
-        <div>
-          <label className="text-xs text-muted block mb-1">Hora de fin</label>
+        </label>
+        <label className="block">
+          <span className="text-xs text-muted block mb-1">Hora de fin</span>
           <input type="time" value={horaFin} onChange={(e) => setHoraFin(e.target.value)} className="w-full border border-black/10 rounded-lg px-3 py-2 text-sm" />
-        </div>
+        </label>
       </div>
 
       {error && <Alert type="error">{error}</Alert>}
 
-      <button type="submit" disabled={guardando} className="bg-primary hover:bg-primary-dark transition-colors text-white font-medium rounded-lg px-4 py-2 text-sm">
+      <button type="submit" disabled={guardando} className="bg-primary hover:bg-primary-dark text-white font-medium rounded-lg px-4 py-2 text-sm">
         {guardando ? 'Guardando...' : 'Asignar turno'}
       </button>
     </form>
@@ -238,13 +240,11 @@ function TabTurnos() {
           <>
             {/* Vista movil: tarjetas apiladas */}
             <div className="sm:hidden space-y-3">
-              {turnos.map((t, i) => (
-                <div key={t.id} className="bg-white border border-black/5 rounded-2xl shadow-sm p-4 space-y-1.5 animate-fade-in-up" style={{ animationDelay: `${i * 25}ms` }}>
+              {turnos.map((t) => (
+                <div key={t.id} className="bg-white border border-black/5 rounded-2xl shadow-sm p-4 space-y-1.5">
                   <div className="flex items-start justify-between gap-2">
                     <p className="font-medium text-ink text-sm">{t.empleadas?.nombre_completo ?? 'Empleada desconocida'}</p>
-                    <button onClick={() => eliminar(t.id)} className="text-danger hover:bg-danger-bg transition-all hover:scale-110 rounded-lg p-1 shrink-0" aria-label="Eliminar turno">
-                      <Trash2 size={15} />
-                    </button>
+                    <BotonConfirmar onConfirmar={() => eliminar(t.id)} pregunta="¿Eliminar?" className="p-1.5" aria-label="Eliminar turno"><Trash2 size={15} /></BotonConfirmar>
                   </div>
                   <p className="text-sm text-muted flex items-center gap-1.5">
                     <Clock size={13} /> {DIAS_SEMANA[t.dia_semana]}, {t.hora_inicio.slice(0, 5)} - {t.hora_fin.slice(0, 5)}
@@ -263,23 +263,21 @@ function TabTurnos() {
                   <thead>
                     <tr className="border-b border-black/5 bg-black/[0.02]">
                       <th className="text-left font-medium text-muted px-4 py-3">Empleada</th>
-                      <th className="text-left font-medium text-muted px-4 py-3">Dia</th>
+                      <th className="text-left font-medium text-muted px-4 py-3">Día</th>
                       <th className="text-left font-medium text-muted px-4 py-3">Horario</th>
                       <th className="text-left font-medium text-muted px-4 py-3">Edificio</th>
                       <th className="text-left font-medium text-muted px-4 py-3"></th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-black/5">
-                    {turnos.map((t, i) => (
-                      <tr key={t.id} className="transition-colors hover:bg-black/[0.02] animate-fade-in-up" style={{ animationDelay: `${i * 25}ms` }}>
+                    {turnos.map((t) => (
+                      <tr key={t.id} className="transition-colors hover:bg-black/[0.02]">
                         <td className="px-4 py-3 font-medium text-ink whitespace-nowrap">{t.empleadas?.nombre_completo ?? 'Empleada desconocida'}</td>
                         <td className="px-4 py-3 text-ink whitespace-nowrap">{DIAS_SEMANA[t.dia_semana]}</td>
                         <td className="px-4 py-3 text-ink whitespace-nowrap">{t.hora_inicio.slice(0, 5)} - {t.hora_fin.slice(0, 5)}</td>
                         <td className="px-4 py-3 text-ink">{t.ubicaciones_portales?.nombre ?? 'Edificio desconocido'}</td>
                         <td className="px-4 py-3">
-                          <button onClick={() => eliminar(t.id)} className="text-danger hover:bg-danger-bg transition-all hover:scale-110 rounded-lg p-1.5" aria-label="Eliminar turno">
-                            <Trash2 size={15} />
-                          </button>
+                          <BotonConfirmar onConfirmar={() => eliminar(t.id)} pregunta="¿Eliminar?" className="p-1.5" aria-label="Eliminar turno"><Trash2 size={15} /></BotonConfirmar>
                         </td>
                       </tr>
                     ))}
@@ -290,7 +288,7 @@ function TabTurnos() {
           </>
         )}
 
-        {!cargando && turnos.length === 0 && <p className="text-sm text-muted bg-white border border-black/5 rounded-2xl shadow-sm p-5">No hay turnos asignados todavia.</p>}
+        {!cargando && turnos.length === 0 && <p className="text-sm text-muted bg-white border border-black/5 rounded-2xl shadow-sm p-5">No hay turnos asignados todavía.</p>}
       </div>
     </div>
   )
@@ -301,20 +299,16 @@ export function ConfiguracionPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex gap-2 border-b border-black/5">
-        <button onClick={() => setTab('ubicaciones')} className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 transition-colors ${tab === 'ubicaciones' ? 'border-primary text-primary' : 'border-transparent text-muted'}`}>
-          <MapPin size={16} /> Ubicaciones QR
-        </button>
-        <button onClick={() => setTab('turnos')} className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 transition-colors ${tab === 'turnos' ? 'border-primary text-primary' : 'border-transparent text-muted'}`}>
-          <Settings size={16} /> Turnos
-        </button>
-        <button onClick={() => setTab('reposicion')} className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 transition-colors ${tab === 'reposicion' ? 'border-primary text-primary' : 'border-transparent text-muted'}`}>
-          <Package size={16} /> Reposición
-        </button>
-        <button onClick={() => setTab('clientes')} className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 transition-colors ${tab === 'clientes' ? 'border-primary text-primary' : 'border-transparent text-muted'}`}>
-          Accesos de cliente
-        </button>
-      </div>
+      <Pestanas
+        opciones={[
+          { id: 'ubicaciones', etiqueta: 'Ubicaciones QR', icono: MapPin },
+          { id: 'turnos', etiqueta: 'Turnos', icono: Settings },
+          { id: 'reposicion', etiqueta: 'Reposición', icono: Package },
+          { id: 'clientes', etiqueta: 'Accesos de cliente' },
+        ]}
+        activa={tab}
+        onCambiar={setTab}
+      />
 
       {tab === 'ubicaciones' && <TabUbicaciones />}
       {tab === 'turnos' && <TabTurnos />}

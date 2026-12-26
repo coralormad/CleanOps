@@ -20,7 +20,7 @@ function FilaEdificio({ ubicacion, productos }: { ubicacion: Ubicacion; producto
           {cargando ? 'Cargando...' : nombres.length === 0 ? 'Sin productos asignados' : `${nombres.length}: ${nombres.join(', ')}`}
         </p>
       </div>
-      <button onClick={() => setEditando(true)} className="shrink-0 flex items-center gap-1.5 text-xs bg-black/5 hover:bg-black/10 transition-all hover:scale-[1.03] rounded-lg px-3 py-1.5">
+      <button onClick={() => setEditando(true)} className="shrink-0 flex items-center gap-1.5 text-xs bg-black/5 hover:bg-black/10 rounded-lg px-3 py-1.5">
         <Package size={13} /> Editar
       </button>
       {editando && <ProductosEdificioModal ubicacionId={ubicacion.id} nombreEdificio={ubicacion.nombre} onCerrar={() => setEditando(false)} />}

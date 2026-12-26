@@ -11,7 +11,7 @@ import { calcularRuta, optimizarCompra, type Punto, type RutaCalculada } from '.
 
 const MapaRuta = lazy(() => import('../../components/MapaRuta'))
 
-const CAMPO = 'w-full border border-black/10 rounded-lg px-3 py-2 text-sm transition-shadow focus:outline-none focus:ring-2 focus:ring-primary/30'
+const CAMPO = 'w-full border border-black/10 rounded-lg px-3 py-2 text-sm'
 const euros = (n: number) => n.toLocaleString('es-ES', { style: 'currency', currency: 'EUR' })
 
 export function TabComparativo() {
@@ -92,10 +92,10 @@ export function TabComparativo() {
           </select>
           <input type="text" inputMode="decimal" placeholder="Precio (€)" value={precio} onChange={(e) => setPrecio(e.target.value)} className={CAMPO} required />
         </div>
-        <div>
-          <label className="text-xs text-muted block mb-1">Cantidad mínima para este precio (0 = precio base; mayor que 0 = descuento por volumen)</label>
+        <label className="block">
+          <span className="text-xs text-muted block mb-1">Cantidad mínima para este precio (0 = precio base; mayor que 0 = descuento por volumen)</span>
           <input type="text" inputMode="decimal" value={cantidadMinima} onChange={(e) => setCantidadMinima(e.target.value)} className={CAMPO} />
-        </div>
+        </label>
         {mensaje && <Alert type={mensaje.ok ? 'success' : 'error'}>{mensaje.texto}</Alert>}
         <button type="submit" className="bg-primary text-white rounded-lg px-4 py-2 text-sm font-medium">Guardar precio</button>
       </form>
@@ -160,14 +160,14 @@ export function TabProveedores() {
         )}
         {tipo === 'online' && (
           <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="text-xs text-muted block mb-1">Gasto de envío (€)</label>
+            <label className="block">
+              <span className="text-xs text-muted block mb-1">Gasto de envío (€)</span>
               <input type="text" inputMode="decimal" placeholder="0" value={gastoEnvio} onChange={(e) => setGastoEnvio(e.target.value)} className={CAMPO} />
-            </div>
-            <div>
-              <label className="text-xs text-muted block mb-1">Envío gratis desde (€)</label>
+            </label>
+            <label className="block">
+              <span className="text-xs text-muted block mb-1">Envío gratis desde (€)</span>
               <input type="text" inputMode="decimal" placeholder="Sin umbral" value={envioGratis} onChange={(e) => setEnvioGratis(e.target.value)} className={CAMPO} />
-            </div>
+            </label>
           </div>
         )}
         <input type="url" placeholder="Web (opcional)" value={web} onChange={(e) => setWeb(e.target.value)} className={CAMPO} />
@@ -264,11 +264,11 @@ export function TabRuta() {
             {ubicaciones.map((u) => <option key={u.id} value={u.id}>{u.nombre}</option>)}
           </select>
 
-          <div>
-            <label className="text-xs text-muted block mb-1">Coste del desplazamiento (€/km)</label>
+          <label className="block">
+            <span className="text-xs text-muted block mb-1">Coste del desplazamiento (€/km)</span>
             <input type="text" inputMode="decimal" value={costeKm} onChange={(e) => setCosteKm(e.target.value)} className={CAMPO} />
             <p className="text-xs text-muted mt-1">Con 0 se elige siempre el precio más bajo, sin mirar la distancia.</p>
-          </div>
+          </label>
 
           <p className="text-xs text-muted">Productos a comprar</p>
           <div className="max-h-52 overflow-y-auto space-y-1">

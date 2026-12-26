@@ -34,7 +34,7 @@ export function useMisReposiciones(empleadaId: string | undefined, nombreEmplead
   }, [cargar])
 
   const crear = async (datos: NuevaReposicion): Promise<{ ok: boolean; mensaje: string }> => {
-    if (!empleadaId) return { ok: false, mensaje: 'No hay sesion activa' }
+    if (!empleadaId) return { ok: false, mensaje: 'No hay sesión activa' }
     if (!Number.isInteger(datos.cantidad) || datos.cantidad < 1) {
       return { ok: false, mensaje: 'La cantidad debe ser un número entero mayor que 0' }
     }

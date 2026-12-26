@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Camera, ClipboardCheck } from 'lucide-react'
+import { Camera, Check, X } from 'lucide-react'
 import { useMisEdificiosInspeccion, useChecklistSemanal, type RespuestaEnvio } from '../../hooks/useInspeccionSemanal'
 import { lunesDeLaSemana, UMBRAL_CALIDAD } from '../../lib/calidad'
 import { Alert } from '../../components/Alert'
@@ -22,12 +22,11 @@ export function InspeccionPage() {
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="font-display font-bold text-ink text-lg flex items-center gap-2"><ClipboardCheck size={18} /> Inspección semanal</h1>
-        <p className="text-xs text-muted">Una inspección por edificio y semana. Cumplimiento mínimo: {UMBRAL_CALIDAD} %.</p>
+        <p className="text-sm text-muted">Una inspección por edificio y semana. Cumplimiento mínimo: {UMBRAL_CALIDAD} %.</p>
       </div>
 
       {edificios.length > 1 && (
-        <select value={activo.id} onChange={(e) => setElegido(e.target.value)} className="w-full border border-black/10 rounded-lg px-3 py-2 text-sm bg-white">
+        <select aria-label="Edificio" value={activo.id} onChange={(e) => setElegido(e.target.value)} className="w-full border border-black/10 rounded-lg px-3 py-2 text-sm bg-white">
           {edificios.map((e) => (
             <option key={e.id} value={e.id}>{e.nombre}</option>
           ))}
@@ -73,12 +72,12 @@ function ChecklistEdificio({ ubicacionId, nombreEdificio }: { ubicacionId: strin
           <div key={it.clave} className="p-4 space-y-2">
             <p className="text-sm text-ink">{it.descripcion}</p>
             <div className="flex items-center gap-2 flex-wrap">
-              <button onClick={() => actualizar(it.clave, { ok: true })} className={`px-3 py-1.5 rounded-lg text-xs font-medium border ${marca(it.clave).ok === true ? 'bg-success-bg text-success border-success' : 'border-black/10 text-muted'}`}>OK</button>
-              <button onClick={() => actualizar(it.clave, { ok: false })} className={`px-3 py-1.5 rounded-lg text-xs font-medium border ${marca(it.clave).ok === false ? 'bg-danger-bg text-danger border-danger' : 'border-black/10 text-muted'}`}>No</button>
+              <button type="button" aria-pressed={marca(it.clave).ok === true} onClick={() => actualizar(it.clave, { ok: true })} className={`flex items-center gap-1.5 px-4 h-11 rounded-lg text-sm font-medium border ${marca(it.clave).ok === true ? 'bg-success-bg text-success border-success' : 'border-black/10 text-ink'}`}><Check size={16} aria-hidden="true" /> Bien</button>
+              <button type="button" aria-pressed={marca(it.clave).ok === false} onClick={() => actualizar(it.clave, { ok: false })} className={`flex items-center gap-1.5 px-4 h-11 rounded-lg text-sm font-medium border ${marca(it.clave).ok === false ? 'bg-danger-bg text-danger border-danger' : 'border-black/10 text-ink'}`}><X size={16} aria-hidden="true" /> Mal</button>
               {it.requiereFoto && (
-                <label className="flex items-center gap-1.5 text-xs text-primary cursor-pointer">
-                  <Camera size={14} /> {marca(it.clave).foto ? marca(it.clave).foto?.name : 'Foto obligatoria'}
-                  <input type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => actualizar(it.clave, { foto: e.target.files?.[0] ?? null })} />
+                <label className="pulsable flex items-center gap-1.5 min-w-0 h-11 px-2 rounded-lg text-sm font-medium text-primary cursor-pointer">
+                  <Camera size={16} aria-hidden="true" className="shrink-0" /> <span className="truncate">{marca(it.clave).foto?.name ?? 'Foto obligatoria'}</span>
+                  <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={(e) => actualizar(it.clave, { foto: e.target.files?.[0] ?? null })} />
                 </label>
               )}
             </div>
@@ -86,7 +85,7 @@ function ChecklistEdificio({ ubicacionId, nombreEdificio }: { ubicacionId: strin
         ))}
       </div>
 
-      <button onClick={enviar} disabled={!completo || guardando} className="w-full py-2.5 rounded-xl bg-primary text-white text-sm font-medium disabled:opacity-40">
+      <button onClick={enviar} disabled={!completo || guardando} className="w-full h-12 rounded-xl bg-primary hover:bg-primary-dark text-white text-sm font-medium disabled:opacity-40">
         {guardando ? 'Guardando…' : 'Enviar inspección'}
       </button>
     </div>

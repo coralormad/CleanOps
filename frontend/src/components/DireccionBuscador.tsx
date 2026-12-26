@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useId, useRef } from 'react'
 import { Search, MapPin, Loader2 } from 'lucide-react'
 
 interface ResultadoDireccion {
@@ -13,6 +13,7 @@ interface Props {
 }
 
 export function DireccionBuscador({ onSeleccionar, etiqueta = 'Dirección del edificio' }: Props) {
+  const campoId = useId()
   const [texto, setTexto] = useState('')
   const [resultados, setResultados] = useState<ResultadoDireccion[]>([])
   const [buscando, setBuscando] = useState(false)
@@ -62,12 +63,13 @@ export function DireccionBuscador({ onSeleccionar, etiqueta = 'Dirección del ed
 
   return (
     <div className="relative">
-      <label className="text-xs text-muted block mb-1">{etiqueta}</label>
+      <label htmlFor={campoId} className="text-xs text-muted block mb-1">{etiqueta}</label>
 
       {!seleccionado ? (
         <>
           <div className="relative">
             <input
+              id={campoId}
               type="text"
               value={texto}
               onChange={(e) => setTexto(e.target.value)}
@@ -81,13 +83,13 @@ export function DireccionBuscador({ onSeleccionar, etiqueta = 'Dirección del ed
           </div>
 
           {resultados.length > 0 && (
-            <div className="absolute z-10 mt-1 w-full bg-white border border-black/10 rounded-lg shadow-lg max-h-56 overflow-y-auto">
+            <div className="absolute z-10 mt-1 w-full desplegable origin-top bg-[#fff] border border-black/10 rounded-lg shadow-lg max-h-56 overflow-y-auto">
               {resultados.map((r, i) => (
                 <button
                   key={i}
                   type="button"
                   onClick={() => seleccionar(r)}
-                  className="w-full text-left px-3 py-2 text-xs hover:bg-black/5 border-b border-black/5 last:border-0 flex items-start gap-2"
+                  className="sin-pulso w-full text-left px-3 py-2.5 text-xs hover:bg-black/5 border-b border-black/5 last:border-0 flex items-start gap-2"
                 >
                   <MapPin size={13} className="text-primary shrink-0 mt-0.5" />
                   <span>{r.display_name}</span>

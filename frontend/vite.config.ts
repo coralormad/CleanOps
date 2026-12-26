@@ -13,8 +13,9 @@ export default defineConfig({
         name: 'Vite Servicios - Fichaje',
         short_name: 'Vite Fichaje',
         description: 'Fichaje y evidencia para equipos de limpieza',
-        theme_color: '#1E4B5F',
-        background_color: '#F7F6F4',
+        lang: 'es',
+        theme_color: '#EEF4F7',
+        background_color: '#EEF4F7',
         display: 'standalone',
         icons: [
           { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' },

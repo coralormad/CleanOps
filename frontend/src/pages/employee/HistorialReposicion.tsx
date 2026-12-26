@@ -3,8 +3,9 @@ import { PackagePlus } from 'lucide-react'
 import { useMisReposiciones } from '../../hooks/useMisReposiciones'
 import { useMisFichajes } from '../../hooks/useMisFichajes'
 import { filtrarPorFechas } from '../../lib/informeReposicion'
-import { formatearFechaHora, badgeEstadoReposicion } from '../../lib/formato'
+import { formatearFechaHora } from '../../lib/formato'
 import { Skeleton } from '../../components/Skeleton'
+import { InsigniaEstado } from '../../components/InsigniaEstado'
 
 interface Props {
   empleadaId: string | undefined
@@ -42,7 +43,7 @@ export function TabReposicionHistorial({ empleadaId, nombreEmpleada, desde, hast
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-3">
         <p className="text-xs text-muted">{visibles.length} solicitud{visibles.length === 1 ? '' : 'es'} en este periodo</p>
-        <Link to="/reposicion" className="flex items-center gap-1.5 text-xs bg-primary text-white rounded-lg px-3 py-1.5 font-medium transition-transform hover:scale-[1.03]">
+        <Link to="/reposicion" className="flex items-center gap-1.5 text-xs bg-primary text-white rounded-lg px-3 py-1.5 font-medium">
           <PackagePlus size={13} /> Nueva solicitud
         </Link>
       </div>
@@ -62,7 +63,7 @@ export function TabReposicionHistorial({ empleadaId, nombreEmpleada, desde, hast
                   <p className="text-xs text-muted">{formatearFechaHora(r.created_at)}</p>
                   {r.notas && <p className="text-xs text-muted mt-1">“{r.notas}”</p>}
                 </div>
-                <span className={`text-xs px-2 py-1 rounded-full shrink-0 ${badgeEstadoReposicion(r.estado)}`}>{r.estado}</span>
+                <InsigniaEstado estado={r.estado} />
               </div>
             ))}
           </div>

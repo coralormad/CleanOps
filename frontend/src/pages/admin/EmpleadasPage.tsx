@@ -6,6 +6,7 @@ import { useMapaEmpleadas } from '../../hooks/useMapaEmpleadas'
 import { useUbicaciones } from '../../hooks/useUbicaciones'
 import { Skeleton } from '../../components/Skeleton'
 import { Alert } from '../../components/Alert'
+import { Pestanas } from '../../components/Pestanas'
 import { TabReposicionEmpleadas } from './EmpleadasReposicion'
 
 const MapaEmpleadas = lazy(() => import('../../components/MapaEmpleadas'))
@@ -34,11 +35,11 @@ function TabAsistenciaHoy() {
         </div>
       )}
 
-      {!cargando && asistencia.map((a, i) => (
+      {!cargando && asistencia.map((a) => (
         <div
           key={a.empleadaId}
-          className={`flex items-center justify-between px-5 py-3.5 gap-3 border-l-4 animate-fade-in-up ${a.ok ? 'border-l-success' : 'border-l-danger'}`}
-          style={{ animationDelay: `${i * 30}ms` }}
+          className={`flex items-center justify-between px-5 py-3.5 gap-3 border-l-4 ${a.ok ? 'border-l-success' : 'border-l-danger'}`}
+         
         >
           <div className="min-w-0">
             <p className="text-sm font-medium text-ink truncate">{a.nombreCompleto}</p>
@@ -75,8 +76,8 @@ function TabMapa() {
     <div className="grid gap-4 lg:grid-cols-[320px_1fr]">
       <div className="bg-white border border-black/5 rounded-2xl shadow-sm divide-y divide-black/5 max-h-[70vh] overflow-y-auto order-2 lg:order-1">
         <div className="flex items-center justify-between px-5 py-3">
-          <p className="text-xs text-muted">Ultima posicion de hoy</p>
-          <button onClick={recargar} className="text-muted hover:text-ink transition-colors" aria-label="Actualizar">
+          <p className="text-xs text-muted">Última posición de hoy</p>
+          <button onClick={recargar} className="text-muted hover:text-ink" aria-label="Actualizar">
             <RefreshCw size={14} className={cargando ? 'animate-spin' : ''} />
           </button>
         </div>
@@ -93,7 +94,7 @@ function TabMapa() {
           <button
             key={p.empleadaId}
             onClick={() => setSeleccionada(p.empleadaId)}
-            className={`w-full text-left px-5 py-3 flex items-center gap-3 transition-colors hover:bg-black/[0.02] ${seleccionada === p.empleadaId ? 'bg-primary/5' : ''}`}
+            className={`w-full text-left px-5 py-3 flex items-center gap-3 hover:bg-black/[0.02] ${seleccionada === p.empleadaId ? 'bg-primary/5' : ''}`}
           >
             <MapPin size={16} className={p.dentroDelRadio === false ? 'text-danger' : 'text-success'} />
             <span className="min-w-0">
@@ -132,11 +133,11 @@ function TabPlantilla() {
         </div>
       )}
 
-      {!cargando && empleadas.map((e, i) => (
+      {!cargando && empleadas.map((e) => (
         <div
           key={e.id}
-          className={`flex items-center justify-between px-5 py-3.5 gap-3 transition-colors hover:bg-black/[0.02] animate-fade-in-up ${!e.activo ? 'opacity-50' : ''}`}
-          style={{ animationDelay: `${i * 30}ms` }}
+          className={`flex items-center justify-between px-5 py-3.5 gap-3 hover:bg-black/[0.02] ${!e.activo ? 'opacity-50' : ''}`}
+         
         >
           <div className="min-w-0">
             <p className="text-sm font-medium text-ink truncate">{e.nombre_completo}</p>
@@ -149,7 +150,7 @@ function TabPlantilla() {
           {e.rol === 'empleada' && (
             <button
               onClick={() => cambiarActivo(e.id, !e.activo)}
-              className={`shrink-0 flex items-center gap-1.5 text-xs rounded-lg px-3 py-1.5 font-medium transition-all hover:scale-[1.03] ${e.activo ? 'bg-danger-bg text-danger' : 'bg-success-bg text-success'}`}
+              className={`shrink-0 flex items-center gap-1.5 text-xs rounded-lg px-3 py-1.5 font-medium ${e.activo ? 'bg-danger-bg text-danger' : 'bg-success-bg text-success'}`}
             >
               {e.activo ? <><Ban size={13} /> Desactivar</> : <><CheckCircle2 size={13} /> Activar</>}
             </button>
@@ -157,7 +158,7 @@ function TabPlantilla() {
         </div>
       ))}
 
-      {!cargando && empleadas.length === 0 && <p className="text-sm text-muted p-5">No hay empleadas registradas todavia.</p>}
+      {!cargando && empleadas.length === 0 && <p className="text-sm text-muted p-5">No hay empleadas registradas todavía.</p>}
     </div>
   )
 }
@@ -176,7 +177,7 @@ function TabNuevaEmpleada() {
     setMensaje(null)
 
     if (!nombreCompleto.trim() || !email.trim() || password.length < 6) {
-      setError('Revisa nombre, correo y que la contrasena tenga al menos 6 caracteres.')
+      setError('Revisa nombre, correo y que la contraseña tenga al menos 6 caracteres.')
       return
     }
 
@@ -199,20 +200,20 @@ function TabNuevaEmpleada() {
         <UserPlus size={16} /> Añadir nueva empleada
       </h3>
 
-      <input type="text" placeholder="Nombre completo" value={nombreCompleto} onChange={(e) => setNombreCompleto(e.target.value)} className="w-full border border-black/10 rounded-lg px-3 py-2 text-sm transition-shadow focus:outline-none focus:ring-2 focus:ring-primary/30" required />
-      <input type="email" placeholder="Correo (para el login)" value={email} onChange={(e) => setEmail(e.target.value)} className="w-full border border-black/10 rounded-lg px-3 py-2 text-sm transition-shadow focus:outline-none focus:ring-2 focus:ring-primary/30" required />
-      <input type="text" placeholder="Contrasena provisional (minimo 6 caracteres)" value={password} onChange={(e) => setPassword(e.target.value)} className="w-full border border-black/10 rounded-lg px-3 py-2 text-sm transition-shadow focus:outline-none focus:ring-2 focus:ring-primary/30" required />
+      <input type="text" placeholder="Nombre completo" value={nombreCompleto} onChange={(e) => setNombreCompleto(e.target.value)} className="w-full border border-black/10 rounded-lg px-3 py-2 text-sm" required />
+      <input type="email" placeholder="Correo (para el login)" value={email} onChange={(e) => setEmail(e.target.value)} className="w-full border border-black/10 rounded-lg px-3 py-2 text-sm" required />
+      <input type="text" placeholder="Contraseña provisional (mínimo 6 caracteres)" value={password} onChange={(e) => setPassword(e.target.value)} className="w-full border border-black/10 rounded-lg px-3 py-2 text-sm" required />
 
       {error && <Alert type="error">{error}</Alert>}
       {mensaje && <Alert type="success">{mensaje}</Alert>}
 
-      <button type="submit" disabled={guardando} className="bg-primary hover:bg-primary-dark transition-colors text-white font-medium rounded-lg px-4 py-2 text-sm">
+      <button type="submit" disabled={guardando} className="bg-primary hover:bg-primary-dark text-white font-medium rounded-lg px-4 py-2 text-sm">
         {guardando ? 'Creando...' : 'Crear empleada'}
       </button>
 
       <p className="text-xs text-muted">
-        Comunicale el correo y la contrasena provisional directamente — todavia no se envia
-        ningun email automatico. La cuenta se crea siempre con rol "empleada".
+        Comunícale el correo y la contraseña provisional directamente — todavía no se envia
+        ningún email automático. La cuenta se crea siempre con rol "empleada".
       </p>
     </form>
   )
@@ -223,23 +224,17 @@ export function EmpleadasPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex gap-2 border-b border-black/5">
-        <button onClick={() => setTab('asistencia')} className={`px-4 py-2.5 text-sm font-medium border-b-2 transition-colors ${tab === 'asistencia' ? 'border-primary text-primary' : 'border-transparent text-muted'}`}>
-          Asistencia de hoy
-        </button>
-        <button onClick={() => setTab('mapa')} className={`px-4 py-2.5 text-sm font-medium border-b-2 transition-colors ${tab === 'mapa' ? 'border-primary text-primary' : 'border-transparent text-muted'}`}>
-          Mapa
-        </button>
-        <button onClick={() => setTab('plantilla')} className={`px-4 py-2.5 text-sm font-medium border-b-2 transition-colors ${tab === 'plantilla' ? 'border-primary text-primary' : 'border-transparent text-muted'}`}>
-          Plantilla completa
-        </button>
-        <button onClick={() => setTab('reposicion')} className={`px-4 py-2.5 text-sm font-medium border-b-2 transition-colors ${tab === 'reposicion' ? 'border-primary text-primary' : 'border-transparent text-muted'}`}>
-          Reposición
-        </button>
-        <button onClick={() => setTab('nueva')} className={`px-4 py-2.5 text-sm font-medium border-b-2 transition-colors ${tab === 'nueva' ? 'border-primary text-primary' : 'border-transparent text-muted'}`}>
-          Nueva empleada
-        </button>
-      </div>
+      <Pestanas
+        opciones={[
+          { id: 'asistencia', etiqueta: 'Asistencia de hoy' },
+          { id: 'mapa', etiqueta: 'Mapa' },
+          { id: 'plantilla', etiqueta: 'Plantilla completa' },
+          { id: 'reposicion', etiqueta: 'Reposición' },
+          { id: 'nueva', etiqueta: 'Nueva empleada' },
+        ]}
+        activa={tab}
+        onCambiar={setTab}
+      />
 
       {tab === 'asistencia' && <TabAsistenciaHoy />}
       {tab === 'mapa' && <TabMapa />}

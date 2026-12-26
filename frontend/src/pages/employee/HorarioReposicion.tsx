@@ -3,10 +3,11 @@ import { Building2, PackagePlus } from 'lucide-react'
 import { useAuth } from '../../hooks/useAuth'
 import { useMisTurnos } from '../../hooks/useMisTurnos'
 import { useMisReposiciones } from '../../hooks/useMisReposiciones'
-import { formatearFechaHora, badgeEstadoReposicion } from '../../lib/formato'
+import { formatearFechaHora } from '../../lib/formato'
 import { Skeleton } from '../../components/Skeleton'
+import { InsigniaEstado } from '../../components/InsigniaEstado'
 
-const DIAS_SEMANA = ['', 'Lunes', 'Martes', 'Miercoles', 'Jueves', 'Viernes', 'Sabado', 'Domingo']
+const DIAS_SEMANA = ['', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo']
 
 export function TabReposicionHorario() {
   const { perfil } = useAuth()
@@ -18,21 +19,21 @@ export function TabReposicionHorario() {
   }
 
   const nombres = [...new Set(turnos.map((t) => t.ubicaciones_portales?.nombre ?? 'Edificio'))]
-  if (nombres.length === 0) return <p className="text-sm text-muted">No tienes turnos asignados todavia.</p>
+  if (nombres.length === 0) return <p className="text-sm text-muted">No tienes turnos asignados todavía.</p>
 
   return (
     <div className="space-y-3">
-      {nombres.map((nombre, i) => {
+      {nombres.map((nombre) => {
         const dias = turnos.filter((t) => (t.ubicaciones_portales?.nombre ?? 'Edificio') === nombre).map((t) => DIAS_SEMANA[t.dia_semana])
         const solicitudes = reposiciones.filter((r) => r.ubicaciones_portales?.nombre === nombre).slice(0, 5)
         return (
-          <div key={nombre} className="bg-white border border-black/5 rounded-2xl shadow-sm p-4 space-y-3 animate-fade-in-up" style={{ animationDelay: `${i * 30}ms` }}>
+          <div key={nombre} className="bg-white border border-black/5 rounded-2xl shadow-sm p-4 space-y-3">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <p className="font-display font-bold text-ink text-sm flex items-center gap-1.5"><Building2 size={14} /> {nombre}</p>
                 <p className="text-xs text-muted">{dias.join(', ')}</p>
               </div>
-              <Link to="/reposicion" className="shrink-0 flex items-center gap-1.5 text-xs bg-primary text-white rounded-lg px-3 py-1.5 font-medium transition-transform hover:scale-[1.03]">
+              <Link to="/reposicion" className="shrink-0 flex items-center gap-1.5 text-xs bg-primary text-white rounded-lg px-3 py-1.5 font-medium">
                 <PackagePlus size={13} /> Pedir producto
               </Link>
             </div>
@@ -43,7 +44,7 @@ export function TabReposicionHorario() {
                 {solicitudes.map((r) => (
                   <div key={r.id} className="py-2 flex items-center justify-between gap-2">
                     <p className="text-xs text-ink truncate">{r.cantidad} {r.productos?.unidad ?? 'ud.'} · {r.productos?.nombre ?? 'Producto eliminado'} <span className="text-muted">({formatearFechaHora(r.created_at)})</span></p>
-                    <span className={`text-xs px-2 py-0.5 rounded-full shrink-0 ${badgeEstadoReposicion(r.estado)}`}>{r.estado}</span>
+                    <InsigniaEstado estado={r.estado} />
                   </div>
                 ))}
               </div>

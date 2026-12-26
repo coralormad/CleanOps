@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
+import { Pestanas } from '../components/Pestanas'
 
 type Rol = 'empleada' | 'admin'
 
@@ -78,13 +79,7 @@ export function AyudaPage({ rol }: Props) {
 
   return (
     <div className="space-y-4">
-      <div className="flex gap-2 border-b border-black/5">
-        {([['general', 'General'], ['reposicion', 'Reposición']] as const).map(([id, etiqueta]) => (
-          <button key={id} onClick={() => setTab(id)} className={`px-4 py-2.5 text-sm font-medium border-b-2 transition-colors ${tab === id ? 'border-primary text-primary' : 'border-transparent text-muted'}`}>
-            {etiqueta}
-          </button>
-        ))}
-      </div>
+      <Pestanas opciones={[{ id: 'general', etiqueta: 'General' }, { id: 'reposicion', etiqueta: 'Reposición' }]} activa={tab} onCambiar={setTab} />
       {tab === 'general' && <TabGeneral rol={rol} />}
       {tab === 'reposicion' && <TabReposicion rol={rol} />}
     </div>

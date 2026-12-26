@@ -87,7 +87,7 @@ export function TabCalidad() {
             {filas.map((f) => (
               <tr key={f.id} className="border-b border-black/5 last:border-0">
                 <td className="p-3 font-medium text-ink">{f.nombre}</td>
-                <td className={`p-3 ${f.actual === null ? 'text-warning' : bajoUmbral(f.actual) ? 'text-red-600 font-semibold' : 'text-ink'}`}>{f.actual === null ? 'Pendiente' : f.actual + ' %'}</td>
+                <td className={`p-3 ${f.actual === null ? 'text-warning' : bajoUmbral(f.actual) ? 'text-danger font-semibold' : 'text-ink'}`}>{f.actual === null ? 'Pendiente' : f.actual + ' %'}</td>
                 <td className="p-3">{f.ultima === null ? '—' : f.ultima + ' %'}</td>
                 <td className="p-3">{f.semanasBajo}</td>
                 <td className="p-3">{f.inspeccionadas}</td>
