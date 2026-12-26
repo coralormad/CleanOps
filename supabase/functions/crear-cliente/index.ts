@@ -24,8 +24,8 @@ Deno.serve(async (req) => {
     if (userError || !userData.user) return json({ error: 'No autenticada' }, 401)
 
     const clienteAdmin = createClient(supabaseUrl, serviceRoleKey)
-    const { data: perfilSolicitante } = await clienteAdmin.from('empleadas').select('rol').eq('id', userData.user.id).single()
-    if (!perfilSolicitante || !['supervisor', 'gerencia'].includes(perfilSolicitante.rol)) return json({ error: 'No autorizada' }, 403)
+    const { data: perfilSolicitante } = await clienteAdmin.from('empleadas').select('rol, empresa_id, activo').eq('id', userData.user.id).single()
+    if (!perfilSolicitante || !perfilSolicitante.activo || !['supervisor', 'gerencia'].includes(perfilSolicitante.rol)) return json({ error: 'No autorizada' }, 403)
 
     const { email, cliente, password } = await req.json()
     if (!email || !cliente || !password) return json({ error: 'Faltan datos: email, cliente o password' }, 400)
@@ -40,6 +40,8 @@ Deno.serve(async (req) => {
     const { error: errorAcceso } = await clienteAdmin.from('cliente_accesos').insert({
       usuario_id: nuevoUsuario.user.id,
       cliente: String(cliente).trim(),
+      // El acceso de cliente pertenece a la empresa de quien lo crea (service role no tiene auth.uid())
+      empresa_id: perfilSolicitante.empresa_id,
     })
     if (errorAcceso) {
       // Igual que crear-empleada: sin fila de acceso no queda una cuenta huerfana
