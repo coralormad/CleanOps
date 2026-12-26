@@ -3,7 +3,10 @@ import { supabase } from '../lib/supabaseClient'
 
 interface EstadisticasHoy {
   totalFichajesHoy: number
-  pendientesRevision: number
+  // null = no se pudo consultar (no es lo mismo que "no hay nada pendiente")
+  pendientesRevision: number | null
+  justificantesPendientes: number | null
+  reposicionesPendientes: number | null
   presentes: number
   totalEmpleadas: number
 }
@@ -22,14 +25,16 @@ export function useAdminDashboard() {
     async function cargar() {
       setCargando(true)
 
-      const [fichajesHoyRes, pendientesRes, empleadasRes] = await Promise.all([
+      const [fichajesHoyRes, pendientesRes, empleadasRes, justificantesRes, reposicionesRes] = await Promise.all([
         supabase
           .from('fichajes')
           .select('empleada_id, tipo, fecha_hora_dispositivo')
           .gte('fecha_hora_dispositivo', inicioDelDiaISO())
           .order('fecha_hora_dispositivo', { ascending: true }),
         supabase.from('fichajes').select('id', { count: 'exact', head: true }).eq('estado_revision', 'pendiente'),
-        supabase.from('empleadas').select('id', { count: 'exact', head: true }).eq('rol', 'empleada'),
+        supabase.from('empleadas').select('id', { count: 'exact', head: true }).eq('rol', 'empleada').eq('activo', true),
+        supabase.from('justificantes').select('id', { count: 'exact', head: true }).eq('estado', 'pendiente'),
+        supabase.from('solicitudes_reposicion').select('id', { count: 'exact', head: true }).eq('estado', 'pendiente'),
       ])
 
       const fichajesHoy = fichajesHoyRes.data ?? []
@@ -40,7 +45,9 @@ export function useAdminDashboard() {
 
       setStats({
         totalFichajesHoy: fichajesHoy.length,
-        pendientesRevision: pendientesRes.count ?? 0,
+        pendientesRevision: pendientesRes.count,
+        justificantesPendientes: justificantesRes.count,
+        reposicionesPendientes: reposicionesRes.count,
         presentes,
         totalEmpleadas: empleadasRes.count ?? 0,
       })

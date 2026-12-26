@@ -96,7 +96,7 @@ async function insertarFichajeRemoto(params: {
 
   if (error) {
     if (esErrorDeRed(error)) throw new Error('Sin conexion con el servidor')
-    if (error.code === 'P0002') return { ok: false, mensaje: 'Codigo QR no reconocido' }
+    if (error.code === 'P0002') return { ok: false, mensaje: 'Código QR no reconocido' }
     return { ok: false, mensaje: 'Error al guardar el fichaje: ' + error.message }
   }
 
@@ -109,7 +109,7 @@ async function insertarFichajeRemoto(params: {
     const guardado = await insertarCuestionario(datosCuestionario).catch(() => false)
     if (!guardado) {
       await encolarCuestionario({ id: crypto.randomUUID(), ...datosCuestionario })
-      avisoCuestionario = ' (cuestionario guardado en el dispositivo, se enviara automaticamente)'
+      avisoCuestionario = ' (cuestionario guardado en el dispositivo, se enviará automáticamente)'
     }
   }
 
@@ -117,7 +117,7 @@ async function insertarFichajeRemoto(params: {
   return {
     ok: true,
     mensaje: fichaje.dentro_del_radio === false
-      ? base + ' (fuera del radio esperado, quedara marcado para revision)' + avisoCuestionario
+      ? base + ' (fuera del radio esperado, quedará marcado para revisión)' + avisoCuestionario
       : base + avisoCuestionario,
   }
 }
@@ -135,7 +135,7 @@ export function useCheckIn(empleadaId: string | undefined) {
   }
 
   const registrarFichaje = async (codigoQr: string, tipo: 'entrada' | 'salida', foto?: File | null, cuestionario?: RespuestaCuestionario[]): Promise<ResultadoFichaje> => {
-    if (!empleadaId) return { ok: false, mensaje: 'No hay sesion activa' }
+    if (!empleadaId) return { ok: false, mensaje: 'No hay sesión activa' }
 
     setProcesando(true)
     const fechaHoraDispositivo = new Date().toISOString()
@@ -161,7 +161,7 @@ export function useCheckIn(empleadaId: string | undefined) {
 
       if (!navigator.onLine) {
         await encolar()
-        return { ok: true, mensaje: 'Sin conexion: fichaje guardado en el dispositivo, se enviara automaticamente al recuperar senal' }
+        return { ok: true, mensaje: 'Sin conexión: fichaje guardado en el dispositivo, se enviará automáticamente al recuperar señal' }
       }
 
       try {

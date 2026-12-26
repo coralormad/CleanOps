@@ -31,7 +31,7 @@ function inicioDeHoyISO(): string {
   return d.toISOString()
 }
 
-// Ultima posicion conocida de cada empleada hoy (a partir de su ultimo fichaje con GPS).
+// Última posición conocida de cada empleada hoy (a partir de su ultimo fichaje con GPS).
 export function useMapaEmpleadas() {
   const [posiciones, setPosiciones] = useState<PosicionEmpleada[]>([])
   const [cargando, setCargando] = useState(true)

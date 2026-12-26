@@ -7,16 +7,31 @@
   --color-accent: #2BB5C4;
   --color-violet: #7C6BF0;
   --color-ink: #1A2226;
-  --color-muted: #6B7680;
-  --color-success: #4A7C59;
+  --color-muted: #53606A;
+  --color-success: #35694A;
   --color-success-bg: #E7F0E9;
-  --color-warning: #C9862F;
+  --color-warning: #8A5510;
   --color-warning-bg: #FBF0E1;
-  --color-danger: #B54A3F;
+  --color-danger: #A33C32;
   --color-danger-bg: #F8E9E7;
 
   --font-display: "Manrope", sans-serif;
   --font-sans: "Inter", sans-serif;
+
+  /* Movimiento: curvas compartidas (los built-in de CSS se quedan cortos) */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-cajon: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+html {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+}
+/* Con un dialogo o el cajon abierto, la pagina de detras no se desplaza */
+html:has(dialog[open]),
+html:has([data-cajon-abierto]) {
+  overflow: hidden;
 }
 
 body {
@@ -25,113 +40,176 @@ body {
   color: var(--color-ink);
 }
 
-/* ---------- Fondo aurora ---------- */
+table {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Fondo aurora: estatico y suave, para no competir con los datos ---------- */
 .aurora {
   position: fixed;
   inset: 0;
   z-index: -1;
-  overflow: hidden;
-  background: linear-gradient(135deg, #d9f0f1 0%, #e6e4fb 55%, #fbeedd 100%);
-}
-.aurora span {
-  position: absolute;
-  border-radius: 9999px;
-  filter: blur(90px);
-  opacity: 0.75;
-  animation: flotar 20s ease-in-out infinite alternate;
-}
-.aurora span:nth-child(1) { width: 44vmax; height: 44vmax; top: -12vmax; left: -8vmax; background: #2BB5C4; }
-.aurora span:nth-child(2) { width: 38vmax; height: 38vmax; top: 20vmax; right: -10vmax; background: #7C6BF0; animation-duration: 26s; animation-delay: -6s; }
-.aurora span:nth-child(3) { width: 32vmax; height: 32vmax; bottom: -12vmax; left: 25vw; background: #F6B26B; opacity: 0.55; animation-duration: 23s; animation-delay: -12s; }
-
-@keyframes flotar {
-  from { transform: translate3d(0, 0, 0) scale(1); }
-  to { transform: translate3d(6vmax, 5vmax, 0) scale(1.18); }
+  background:
+    radial-gradient(60vmax 45vmax at 0% 0%, rgb(43 181 196 / 0.2), transparent 70%),
+    radial-gradient(55vmax 45vmax at 100% 25%, rgb(124 107 240 / 0.14), transparent 70%),
+    radial-gradient(50vmax 40vmax at 40% 110%, rgb(246 178 107 / 0.14), transparent 70%),
+    #eef4f7;
 }
 
-/* ---------- Glass ---------- */
-.glass,
+/* ---------- Superficies ---------- */
 .bg-white {
-  background-color: rgb(255 255 255 / 0.55);
-  -webkit-backdrop-filter: blur(18px) saturate(160%);
-  backdrop-filter: blur(18px) saturate(160%);
+  background-color: rgb(255 255 255 / 0.86);
 }
 .glass {
-  border: 1px solid rgb(255 255 255 / 0.7);
-  box-shadow: 0 8px 32px rgb(30 75 95 / 0.12), inset 0 1px 0 rgb(255 255 255 / 0.8);
+  background-color: rgb(255 255 255 / 0.86);
+  border: 1px solid rgb(255 255 255 / 0.9);
+  box-shadow: 0 1px 2px rgb(30 75 95 / 0.06), 0 6px 20px rgb(30 75 95 / 0.06);
 }
 .glass-oscuro {
-  background: linear-gradient(135deg, rgb(30 75 95 / 0.82), rgb(22 57 71 / 0.72));
-  -webkit-backdrop-filter: blur(18px) saturate(160%);
-  backdrop-filter: blur(18px) saturate(160%);
-  border: 1px solid rgb(255 255 255 / 0.25);
-  box-shadow: 0 12px 40px rgb(22 57 71 / 0.35), inset 0 1px 0 rgb(255 255 255 / 0.25);
+  background: linear-gradient(135deg, #1e4b5f, #163947);
+  box-shadow: 0 8px 24px rgb(22 57 71 / 0.22);
 }
 
-/* Foco de luz que sigue al cursor (--x / --y los fija el componente) */
-.luz {
-  position: relative;
-  overflow: hidden;
+/* ---------- Controles ---------- */
+input:not([type='checkbox'], [type='file']),
+select,
+textarea {
+  background-color: #fff;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
 }
-.luz::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 0.3s;
-  background: radial-gradient(260px circle at var(--x, 50%) var(--y, 50%), rgb(255 255 255 / 0.7), transparent 70%);
+input:not([type='checkbox'], [type='file']):focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: none;
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px rgb(30 75 95 / 0.18);
 }
-.luz:hover::after { opacity: 1; }
-
-.punto-vivo {
-  position: relative;
-}
-.punto-vivo::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: 9999px;
-  background: inherit;
-  animation: latido 1.8s ease-out infinite;
-}
-@keyframes latido {
-  from { transform: scale(1); opacity: 0.7; }
-  to { transform: scale(3); opacity: 0; }
+input[type='checkbox'] {
+  accent-color: var(--color-primary);
 }
 
-.texto-degradado {
-  background: linear-gradient(90deg, #1E4B5F, #2BB5C4 60%, #7C6BF0);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+:where(button, a, summary, [role='button'], label:has(input[type='file']), label:has(input[type='checkbox'])) {
+  touch-action: manipulation;
+}
+:where(a, button, summary, input[type='checkbox'], label:has(input[type='file'])):focus-visible,
+label:has(input[type='file']:focus-visible) {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
 }
 
-@keyframes fadeInUp {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
+button,
+.pulsable {
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  transition:
+    scale 160ms var(--ease-out),
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease;
+}
+button:active:not(:disabled),
+.pulsable:active {
+  scale: 0.97;
+}
+/* Pestanas y filas de lista: se pulsan decenas de veces al dia, solo cambian de color */
+button.sin-pulso:active {
+  scale: 1;
+}
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+/* Dedo: objetivos de 44px y campos de 16px (por debajo, iOS amplia la pagina al enfocar) */
+@media (pointer: coarse) {
+  button,
+  .pulsable {
+    min-height: 44px;
   }
-  to {
-    opacity: 1;
-    transform: translateY(0);
+  input,
+  select,
+  textarea {
+    font-size: 16px;
   }
 }
 
-.animate-fade-in-up {
-  animation: fadeInUp 0.35s ease-out both;
+.sin-barra {
+  scrollbar-width: none;
+}
+.sin-barra::-webkit-scrollbar {
+  display: none;
 }
 
-@keyframes entrar {
-  from { opacity: 0; transform: translateY(18px) scale(0.97); filter: blur(6px); }
-  to { opacity: 1; transform: none; filter: blur(0); }
+/* ---------- Movimiento ---------- */
+/* Transiciones con @starting-style en vez de keyframes: se pueden interrumpir */
+.aparecer {
+  transition: opacity 200ms var(--ease-out), translate 200ms var(--ease-out);
 }
+@starting-style {
+  .aparecer { opacity: 0; translate: 0 4px; }
+}
+
+.desplegable {
+  transition: opacity 160ms var(--ease-out), scale 160ms var(--ease-out);
+}
+@starting-style {
+  .desplegable { opacity: 0; scale: 0.97; }
+}
+
 .entrar {
-  animation: entrar 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-  animation-delay: calc(var(--i, 0) * 90ms);
+  transition: opacity 280ms var(--ease-out), translate 280ms var(--ease-out);
+}
+@starting-style {
+  .entrar { opacity: 0; translate: 0 8px; }
 }
 
+/* Dialogo: centrado en escritorio, hoja inferior en movil */
+.dialogo {
+  margin: auto;
+  width: calc(100% - 2rem);
+  max-width: 28rem;
+  max-height: calc(100dvh - 2rem);
+  border-radius: 1.25rem;
+  background: #fff;
+  color: var(--color-ink);
+  box-shadow: 0 20px 60px rgb(22 57 71 / 0.28);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  transition: opacity 220ms var(--ease-out), transform 220ms var(--ease-out);
+}
+.dialogo::backdrop {
+  background: rgb(15 32 40 / 0.45);
+  transition: opacity 220ms ease;
+}
+@starting-style {
+  .dialogo[open] { opacity: 0; transform: scale(0.96); }
+  .dialogo[open]::backdrop { opacity: 0; }
+}
+@media (max-width: 639px) {
+  .dialogo {
+    margin: auto 0 0;
+    width: 100%;
+    max-width: none;
+    border-radius: 1.25rem 1.25rem 0 0;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    transition: transform 320ms var(--ease-cajon);
+  }
+  @starting-style {
+    .dialogo[open] { opacity: 1; transform: translateY(100%); }
+  }
+}
+
+/* Menos movimiento, no cero: se quedan los fundidos y se van los desplazamientos */
 @media (prefers-reduced-motion: reduce) {
-  .aurora span, .punto-vivo::before { animation: none; }
-  .entrar, .animate-fade-in-up { animation: none; }
+  button:active:not(:disabled),
+  .pulsable:active { scale: 1; }
+  .cajon, .indicador { transition-duration: 0ms !important; }
+  @starting-style {
+    .aparecer, .entrar { translate: none; }
+    .desplegable { scale: 1; }
+    .dialogo[open] { opacity: 0; transform: none; }
+  }
+  .dialogo { transition: opacity 200ms ease; }
 }

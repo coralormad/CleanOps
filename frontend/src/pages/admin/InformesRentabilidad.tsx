@@ -111,7 +111,7 @@ export function TabRentabilidad() {
         {[['Ingresos', totales.ingreso], ['Costes', totales.coste], ['Margen', totales.margen]].map(([l, v]) => (
           <div key={l as string} className="bg-white border border-black/5 rounded-2xl p-4">
             <p className="text-xs text-muted">{l as string}</p>
-            <p className={`font-display font-bold text-lg ${l === 'Margen' && (v as number) < 0 ? 'text-red-600' : 'text-ink'}`}>{formatoEuros(v as number)}</p>
+            <p className={`font-display font-bold text-lg ${l === 'Margen' && (v as number) < 0 ? 'text-danger' : 'text-ink'}`}>{formatoEuros(v as number)}</p>
           </div>
         ))}
       </div>
@@ -131,8 +131,8 @@ export function TabRentabilidad() {
                 <td className="p-3">{f.horas.toFixed(1)}</td>
                 <td className="p-3">{formatoEuros(f.costePersonal)}</td>
                 <td className="p-3">{formatoEuros(f.costeMaterial)}</td>
-                <td className={`p-3 font-semibold ${f.margen < 0 ? 'text-red-600' : 'text-ink'}`}>{formatoEuros(f.margen)}</td>
-                <td className={`p-3 ${f.margenPct !== null && f.margenPct < 0 ? 'text-red-600' : ''}`}>{f.margenPct === null ? '—' : f.margenPct.toFixed(1) + ' %'}</td>
+                <td className={`p-3 font-semibold ${f.margen < 0 ? 'text-danger' : 'text-ink'}`}>{formatoEuros(f.margen)}</td>
+                <td className={`p-3 ${f.margenPct !== null && f.margenPct < 0 ? 'text-danger' : ''}`}>{f.margenPct === null ? '—' : f.margenPct.toFixed(1) + ' %'}</td>
                 <td className="p-3"><button onClick={() => abrir(f.ubicacionId)} className="text-primary text-xs font-medium">Editar</button></td>
               </tr>
             ))}

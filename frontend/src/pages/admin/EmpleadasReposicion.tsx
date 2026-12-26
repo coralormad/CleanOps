@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react'
 import { useReposiciones } from '../../hooks/useReposiciones'
 import { useEmpleadas } from '../../hooks/useEmpleadas'
-import { formatearFechaHora, badgeEstadoReposicion } from '../../lib/formato'
+import { formatearFechaHora } from '../../lib/formato'
 import { Skeleton } from '../../components/Skeleton'
+import { InsigniaEstado } from '../../components/InsigniaEstado'
 
 export function TabReposicionEmpleadas() {
   const { reposiciones, cargando } = useReposiciones()
@@ -89,7 +90,7 @@ export function TabReposicionEmpleadas() {
                 <p className="text-sm font-medium text-ink truncate">{r.cantidad} {r.productos?.unidad ?? 'ud.'} · {r.productos?.nombre ?? 'Producto eliminado'}</p>
                 <p className="text-xs text-muted truncate">{r.ubicaciones_portales?.nombre ?? 'Portal desconocido'} · {formatearFechaHora(r.created_at)}</p>
               </div>
-              <span className={`text-xs px-2 py-1 rounded-full shrink-0 ${badgeEstadoReposicion(r.estado)}`}>{r.estado}</span>
+              <InsigniaEstado estado={r.estado} />
             </div>
           ))}
         </div>

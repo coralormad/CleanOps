@@ -42,7 +42,7 @@ export function useFichajesPorDia() {
         }
       }
 
-      const DIAS_CORTOS = ['Dom', 'Lun', 'Mar', 'Mie', 'Jue', 'Vie', 'Sab']
+      const DIAS_CORTOS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb']
       const resultado = dias.map((dia) => {
         const fecha = new Date(dia + 'T12:00:00')
         return { fecha: dia, etiqueta: DIAS_CORTOS[fecha.getDay()], total: conteos.get(dia) ?? 0 }

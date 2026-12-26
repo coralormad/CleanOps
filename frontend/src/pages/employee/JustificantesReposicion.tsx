@@ -4,8 +4,10 @@ import { PackagePlus } from 'lucide-react'
 import { useAuth } from '../../hooks/useAuth'
 import { useMisReposiciones } from '../../hooks/useMisReposiciones'
 import type { EstadoReposicion } from '../../hooks/useReposiciones'
-import { formatearFechaHora, badgeEstadoReposicion } from '../../lib/formato'
+import { formatearFechaHora } from '../../lib/formato'
 import { Skeleton } from '../../components/Skeleton'
+import { InsigniaEstado } from '../../components/InsigniaEstado'
+import { Filtros } from '../../components/Filtros'
 
 type Filtro = EstadoReposicion | 'todas'
 
@@ -26,12 +28,8 @@ export function TabReposicionJustificantes() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
-        {FILTROS.map((f) => (
-          <button key={f} onClick={() => setFiltro(f)} className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${filtro === f ? 'border-primary bg-primary/5 text-primary' : 'border-black/10 bg-white text-muted'}`}>
-            {f} ({cuenta(f)})
-          </button>
-        ))}
-        <Link to="/reposicion" className="ml-auto flex items-center gap-1.5 text-xs bg-primary text-white rounded-lg px-3 py-1.5 font-medium transition-transform hover:scale-[1.03]">
+        <Filtros opciones={FILTROS} activo={filtro} onCambiar={setFiltro} cuenta={cuenta} />
+        <Link to="/reposicion" className="ml-auto flex items-center gap-1.5 text-xs bg-primary text-white rounded-lg px-3 py-1.5 font-medium">
           <PackagePlus size={13} /> Nueva solicitud
         </Link>
       </div>
@@ -45,7 +43,7 @@ export function TabReposicionJustificantes() {
               <p className="text-xs text-muted">{r.ubicaciones_portales?.nombre ?? 'Edificio'} · {formatearFechaHora(r.created_at)}</p>
               {r.notas && <p className="text-xs text-muted mt-1">“{r.notas}”</p>}
             </div>
-            <span className={`text-xs px-2 py-1 rounded-full shrink-0 ${badgeEstadoReposicion(r.estado)}`}>{r.estado}</span>
+            <InsigniaEstado estado={r.estado} />
           </div>
         ))}
       </div>

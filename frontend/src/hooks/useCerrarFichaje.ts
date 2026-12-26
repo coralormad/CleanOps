@@ -14,7 +14,7 @@ export function useCerrarFichaje(revisorId: string | undefined) {
   const [cerrando, setCerrando] = useState(false)
 
   const cerrar = async (datos: DatosCierre): Promise<{ ok: boolean; mensaje: string }> => {
-    if (!revisorId) return { ok: false, mensaje: 'No hay sesion activa' }
+    if (!revisorId) return { ok: false, mensaje: 'No hay sesión activa' }
 
     setCerrando(true)
     const ahora = new Date().toISOString()

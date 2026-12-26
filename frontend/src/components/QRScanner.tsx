@@ -3,11 +3,20 @@ import { Html5Qrcode } from 'html5-qrcode'
 
 interface Props {
   onScan: (decodedText: string) => void
+  onError?: () => void
 }
 
-export function QRScanner({ onScan }: Props) {
+export function QRScanner({ onScan, onError }: Props) {
   const detenidoRef = useRef(false)
   const contenedorId = 'qr-reader'
+
+  // En refs para que un repintado de la página no apague y encienda la cámara
+  const onScanRef = useRef(onScan)
+  const onErrorRef = useRef(onError)
+  useEffect(() => {
+    onScanRef.current = onScan
+    onErrorRef.current = onError
+  })
 
   useEffect(() => {
     detenidoRef.current = false
@@ -28,18 +37,19 @@ export function QRScanner({ onScan }: Props) {
         { facingMode: 'environment' },
         { fps: 10, qrbox: 220 },
         (decodedText) => {
-          detenerSeguro().finally(() => onScan(decodedText))
+          detenerSeguro().finally(() => onScanRef.current(decodedText))
         },
         () => {}
       )
       .catch((err) => {
         console.error('No se pudo iniciar la cámara', err)
+        if (!detenidoRef.current) onErrorRef.current?.()
       })
 
     return () => {
       detenerSeguro()
     }
-  }, [onScan])
+  }, [])
 
-  return <div id={contenedorId} className="w-full max-w-sm mx-auto" />
+  return <div id={contenedorId} className="w-full max-w-sm mx-auto min-h-64 rounded-xl overflow-hidden bg-black/5" />
 }

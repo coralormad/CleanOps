@@ -7,13 +7,15 @@ import { useTurnos } from '../../hooks/useTurnos'
 import { useReposiciones } from '../../hooks/useReposiciones'
 import { useAuth } from '../../hooks/useAuth'
 import { descargarHojas } from '../../lib/exportarHojas'
-import { formatearFechaHora, formatearHoras, badgeEstadoReposicion } from '../../lib/formato'
+import { formatearDia, formatearFechaHora, formatearHoras } from '../../lib/formato'
 import { filtrarPorFechas, resumir, agruparPorProducto, agruparPorPortal, agruparPorEmpleada, agruparPorSemana } from '../../lib/informeReposicion'
 import { TabRentabilidad } from './InformesRentabilidad'
 import { TabIncidencias } from './InformesIncidencias'
 import { TabCalidad } from './InformesCalidad'
 import { Skeleton } from '../../components/Skeleton'
+import { InsigniaEstado } from '../../components/InsigniaEstado'
 import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Tooltip, Legend } from 'recharts'
+import { Pestanas } from '../../components/Pestanas'
 
 type Tab = 'horas' | 'asistencia' | 'fueraRadio' | 'justificantes' | 'reposicion' | 'rentabilidad' | 'incidencias' | 'calidad'
 
@@ -49,14 +51,14 @@ function duracionHoras(inicio: string, fin: string): number {
 function FiltroFechas({ desde, hasta, onDesde, onHasta }: { desde: string; hasta: string; onDesde: (v: string) => void; onHasta: (v: string) => void }) {
   return (
     <div className="flex gap-3 flex-wrap items-end">
-      <div>
-        <label className="text-xs text-muted block mb-1">Desde</label>
+      <label className="block">
+        <span className="text-xs text-muted block mb-1">Desde</span>
         <input type="date" value={desde} onChange={(e) => onDesde(e.target.value)} className="border border-black/10 rounded-lg px-3 py-2 text-sm" />
-      </div>
-      <div>
-        <label className="text-xs text-muted block mb-1">Hasta</label>
+      </label>
+      <label className="block">
+        <span className="text-xs text-muted block mb-1">Hasta</span>
         <input type="date" value={hasta} onChange={(e) => onHasta(e.target.value)} className="border border-black/10 rounded-lg px-3 py-2 text-sm" />
-      </div>
+      </label>
     </div>
   )
 }
@@ -113,14 +115,14 @@ function TabHoras() {
     <div className="space-y-4">
       <div className="bg-white border border-black/5 rounded-2xl shadow-sm p-4 flex justify-between items-end flex-wrap gap-3">
         <FiltroFechas desde={desde} hasta={hasta} onDesde={setDesde} onHasta={setHasta} />
-        <button onClick={exportar} disabled={turnos.length === 0} className="flex items-center gap-2 text-xs bg-primary text-white rounded-lg px-3 py-2 font-medium transition-all hover:scale-[1.03]">
+        <button onClick={exportar} disabled={turnos.length === 0} className="flex items-center gap-2 text-xs bg-primary text-white rounded-lg px-3 py-2 font-medium">
           <Download size={14} /> Exportar CSV
         </button>
       </div>
 
-      <div className="bg-white border border-black/5 rounded-2xl shadow-sm p-4 animate-fade-in-up">
+      <div className="bg-white border border-black/5 rounded-2xl shadow-sm p-4">
         <h3 className="font-display font-bold text-ink text-sm mb-1">Horas asignadas vs. trabajadas</h3>
-        <p className="text-xs text-muted mb-3">Segun los turnos fijados en Configuracion, ajustados al periodo seleccionado arriba.</p>
+        <p className="text-xs text-muted mb-3">Según los turnos fijados en Configuración, ajustados al periodo seleccionado arriba.</p>
         {datosGrafica.length === 0 ? (
           <p className="text-sm text-muted">Sin datos en este periodo.</p>
         ) : (
@@ -129,8 +131,8 @@ function TabHoras() {
               <XAxis type="number" hide />
               <YAxis type="category" dataKey="nombre" width={110} tick={{ fontSize: 12, fill: '#1A2226' }} axisLine={false} tickLine={false} />
                 <Tooltip cursor={{ fill: 'rgba(30,75,95,0.06)' }} contentStyle={{ borderRadius: 12, border: '1px solid rgba(0,0,0,0.08)', fontSize: 13 }} formatter={(value) => formatearHoras(Number(value) || 0)} />              <Legend wrapperStyle={{ fontSize: 12 }} />
-              <Bar dataKey="asignadas" name="Asignadas" fill="#C9D6DC" radius={[0, 6, 6, 0]} barSize={14} />
-              <Bar dataKey="trabajadas" name="Trabajadas" fill="#1E4B5F" radius={[0, 6, 6, 0]} barSize={14} />
+              <Bar isAnimationActive={false} dataKey="asignadas" name="Asignadas" fill="#C9D6DC" radius={[0, 6, 6, 0]} barSize={14} />
+              <Bar isAnimationActive={false} dataKey="trabajadas" name="Trabajadas" fill="#1E4B5F" radius={[0, 6, 6, 0]} barSize={14} />
             </BarChart>
           </ResponsiveContainer>
         )}
@@ -141,12 +143,13 @@ function TabHoras() {
       {!cargando && turnos.length > 0 && (
         <>
           <div className="sm:hidden space-y-3">
-            {turnos.map((t, i) => (
-              <div key={t.id} className="bg-white border border-black/5 rounded-2xl shadow-sm p-4 space-y-1 animate-fade-in-up" style={{ animationDelay: `${i * 20}ms` }}>
+            {turnos.map((t) => (
+              <div key={t.id} className="bg-white border border-black/5 rounded-2xl shadow-sm p-4 space-y-1">
                 <p className="font-medium text-ink text-sm flex items-center gap-1.5"><User size={13} /> {t.empleadaNombre}</p>
                 <p className="text-xs text-muted flex items-center gap-1.5"><Building2 size={12} /> {t.ubicacionNombre}</p>
                 <p className="text-xs text-muted flex items-center gap-1.5"><Clock size={12} /> {formatearFechaHora(t.entrada)} - {formatearFechaHora(t.salida)}</p>
-                <p className="text-sm font-medium text-ink pt-1">{t.horas !== null ? formatearHoras(t.horas) : 'Sin cerrar'}</p>              </div>
+                <p className="text-sm font-medium text-ink pt-1">{t.horas !== null ? formatearHoras(t.horas) : 'Sin cerrar'}</p>
+              </div>
             ))}
           </div>
 
@@ -163,13 +166,14 @@ function TabHoras() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-black/5">
-                  {turnos.map((t, i) => (
-                    <tr key={t.id} className="transition-colors hover:bg-black/[0.02] animate-fade-in-up" style={{ animationDelay: `${i * 20}ms` }}>
+                  {turnos.map((t) => (
+                    <tr key={t.id} className="transition-colors hover:bg-black/[0.02]">
                       <td className="px-4 py-3 text-ink whitespace-nowrap">{t.empleadaNombre}</td>
                       <td className="px-4 py-3 text-ink">{t.ubicacionNombre}</td>
                       <td className="px-4 py-3 text-muted whitespace-nowrap">{formatearFechaHora(t.entrada)}</td>
                       <td className="px-4 py-3 text-muted whitespace-nowrap">{formatearFechaHora(t.salida)}</td>
-                    <td className="px-4 py-3 text-ink whitespace-nowrap">{t.horas !== null ? formatearHoras(t.horas) : '-'}</td>                    </tr>
+                    <td className="px-4 py-3 text-ink whitespace-nowrap">{t.horas !== null ? formatearHoras(t.horas) : '-'}</td>
+                    </tr>
                   ))}
                 </tbody>
               </table>
@@ -201,7 +205,7 @@ function TabAsistencia() {
     <div className="space-y-4">
       <div className="bg-white border border-black/5 rounded-2xl shadow-sm p-4 flex justify-between items-end flex-wrap gap-3">
         <FiltroFechas desde={desde} hasta={hasta} onDesde={setDesde} onHasta={setHasta} />
-        <button onClick={exportar} disabled={ordenados.length === 0} className="flex items-center gap-2 text-xs bg-primary text-white rounded-lg px-3 py-2 font-medium transition-all hover:scale-[1.03]">
+        <button onClick={exportar} disabled={ordenados.length === 0} className="flex items-center gap-2 text-xs bg-primary text-white rounded-lg px-3 py-2 font-medium">
           <Download size={14} /> Exportar CSV
         </button>
       </div>
@@ -211,8 +215,8 @@ function TabAsistencia() {
       {!cargando && ordenados.length > 0 && (
         <>
           <div className="sm:hidden space-y-3">
-            {ordenados.map((t, i) => (
-              <div key={t.id} className="bg-white border border-black/5 rounded-2xl shadow-sm p-4 space-y-1 animate-fade-in-up" style={{ animationDelay: `${i * 20}ms` }}>
+            {ordenados.map((t) => (
+              <div key={t.id} className="bg-white border border-black/5 rounded-2xl shadow-sm p-4 space-y-1">
                 <p className="font-medium text-ink text-sm flex items-center gap-1.5"><Building2 size={13} /> {t.ubicacionNombre}</p>
                 <p className="text-xs text-muted flex items-center gap-1.5"><User size={12} /> {t.empleadaNombre}</p>
                 <p className="text-xs text-muted flex items-center gap-1.5"><Clock size={12} /> {formatearFechaHora(t.entrada)} - {formatearFechaHora(t.salida)}</p>
@@ -232,8 +236,8 @@ function TabAsistencia() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-black/5">
-                  {ordenados.map((t, i) => (
-                    <tr key={t.id} className="transition-colors hover:bg-black/[0.02] animate-fade-in-up" style={{ animationDelay: `${i * 20}ms` }}>
+                  {ordenados.map((t) => (
+                    <tr key={t.id} className="transition-colors hover:bg-black/[0.02]">
                       <td className="px-4 py-3 font-medium text-ink whitespace-nowrap">{t.ubicacionNombre}</td>
                       <td className="px-4 py-3 text-ink">{t.empleadaNombre}</td>
                       <td className="px-4 py-3 text-muted whitespace-nowrap">{formatearFechaHora(t.entrada)}</td>
@@ -268,7 +272,7 @@ function TabFueraDeRadio() {
     <div className="space-y-4">
       <div className="bg-white border border-black/5 rounded-2xl shadow-sm p-4 flex justify-between items-end flex-wrap gap-3">
         <FiltroFechas desde={desde} hasta={hasta} onDesde={setDesde} onHasta={setHasta} />
-        <button onClick={exportar} disabled={fichajes.length === 0} className="flex items-center gap-2 text-xs bg-primary text-white rounded-lg px-3 py-2 font-medium transition-all hover:scale-[1.03]">
+        <button onClick={exportar} disabled={fichajes.length === 0} className="flex items-center gap-2 text-xs bg-primary text-white rounded-lg px-3 py-2 font-medium">
           <Download size={14} /> Exportar CSV
         </button>
       </div>
@@ -278,8 +282,8 @@ function TabFueraDeRadio() {
       {!cargando && fichajes.length > 0 && (
         <>
           <div className="sm:hidden space-y-3">
-            {fichajes.map((f, i) => (
-              <div key={f.id} className="bg-white border border-black/5 rounded-2xl shadow-sm p-4 space-y-1 animate-fade-in-up" style={{ animationDelay: `${i * 20}ms` }}>
+            {fichajes.map((f) => (
+              <div key={f.id} className="bg-white border border-black/5 rounded-2xl shadow-sm p-4 space-y-1">
                 <p className="font-medium text-ink text-sm flex items-center gap-1.5"><User size={13} /> {f.empleadas?.nombre_completo ?? 'Desconocida'}</p>
                 <p className="text-xs text-muted flex items-center gap-1.5"><Building2 size={12} /> {f.ubicaciones_portales?.nombre ?? 'Edificio'} · <span className="capitalize">{f.tipo}</span></p>
                 <p className="text-xs text-muted flex items-center gap-1.5"><ScanLine size={12} /> {formatearFechaHora(f.fecha_hora_dispositivo)}</p>
@@ -303,8 +307,8 @@ function TabFueraDeRadio() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-black/5">
-                  {fichajes.map((f, i) => (
-                    <tr key={f.id} className="transition-colors hover:bg-black/[0.02] animate-fade-in-up" style={{ animationDelay: `${i * 20}ms` }}>
+                  {fichajes.map((f) => (
+                    <tr key={f.id} className="transition-colors hover:bg-black/[0.02]">
                       <td className="px-4 py-3 font-medium text-ink whitespace-nowrap">{f.empleadas?.nombre_completo ?? 'Desconocida'}</td>
                       <td className="px-4 py-3 text-ink">{f.ubicaciones_portales?.nombre ?? 'Edificio'}</td>
                       <td className="px-4 py-3 text-ink capitalize">{f.tipo}</td>
@@ -339,17 +343,11 @@ function TabJustificantes() {
     }])
   }
 
-  function badgeStyle(estado: string) {
-    if (estado === 'aprobado') return 'bg-success-bg text-success'
-    if (estado === 'rechazado') return 'bg-danger-bg text-danger'
-    return 'bg-warning-bg text-warning'
-  }
-
   return (
     <div className="space-y-4">
       <div className="bg-white border border-black/5 rounded-2xl shadow-sm p-4 flex justify-between items-end flex-wrap gap-3">
         <FiltroFechas desde={desde} hasta={hasta} onDesde={setDesde} onHasta={setHasta} />
-        <button onClick={exportar} disabled={filtrados.length === 0} className="flex items-center gap-2 text-xs bg-primary text-white rounded-lg px-3 py-2 font-medium transition-all hover:scale-[1.03]">
+        <button onClick={exportar} disabled={filtrados.length === 0} className="flex items-center gap-2 text-xs bg-primary text-white rounded-lg px-3 py-2 font-medium">
           <Download size={14} /> Exportar CSV
         </button>
       </div>
@@ -359,14 +357,14 @@ function TabJustificantes() {
       {!cargando && filtrados.length > 0 && (
         <>
           <div className="sm:hidden space-y-3">
-            {filtrados.map((j, i) => (
-              <div key={j.id} className="bg-white border border-black/5 rounded-2xl shadow-sm p-4 space-y-1.5 animate-fade-in-up" style={{ animationDelay: `${i * 20}ms` }}>
+            {filtrados.map((j) => (
+              <div key={j.id} className="bg-white border border-black/5 rounded-2xl shadow-sm p-4 space-y-1.5">
                 <div className="flex items-start justify-between gap-2">
                   <p className="font-medium text-ink text-sm flex items-center gap-1.5"><User size={13} /> {j.empleadas?.nombre_completo ?? 'Desconocida'}</p>
-                  <span className={`text-xs px-2.5 py-1 rounded-full font-medium shrink-0 ${badgeStyle(j.estado)}`}>{j.estado}</span>
+                  <InsigniaEstado estado={j.estado} />
                 </div>
                 <p className="text-xs text-muted capitalize">{j.tipo.replace('_', ' ')}</p>
-                <p className="text-xs text-muted flex items-center gap-1.5"><Calendar size={12} /> {j.fecha_inicio} a {j.fecha_fin}</p>
+                <p className="text-xs text-muted flex items-center gap-1.5"><Calendar size={12} /> {formatearDia(j.fecha_inicio)} – {formatearDia(j.fecha_fin)}</p>
               </div>
             ))}
           </div>
@@ -383,13 +381,13 @@ function TabJustificantes() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-black/5">
-                  {filtrados.map((j, i) => (
-                    <tr key={j.id} className="transition-colors hover:bg-black/[0.02] animate-fade-in-up" style={{ animationDelay: `${i * 20}ms` }}>
+                  {filtrados.map((j) => (
+                    <tr key={j.id} className="transition-colors hover:bg-black/[0.02]">
                       <td className="px-4 py-3 font-medium text-ink whitespace-nowrap">{j.empleadas?.nombre_completo ?? 'Desconocida'}</td>
                       <td className="px-4 py-3 text-ink capitalize whitespace-nowrap">{j.tipo.replace('_', ' ')}</td>
-                      <td className="px-4 py-3 text-muted whitespace-nowrap">{j.fecha_inicio} a {j.fecha_fin}</td>
+                      <td className="px-4 py-3 text-muted whitespace-nowrap">{formatearDia(j.fecha_inicio)} – {formatearDia(j.fecha_fin)}</td>
                       <td className="px-4 py-3">
-                        <span className={`text-xs px-2.5 py-1 rounded-full font-medium ${badgeStyle(j.estado)}`}>{j.estado}</span>
+                        <InsigniaEstado estado={j.estado} />
                       </td>
                     </tr>
                   ))}
@@ -452,7 +450,7 @@ function TabReposicion() {
     <div className="space-y-4">
       <div className="bg-white border border-black/5 rounded-2xl shadow-sm p-4 flex justify-between items-end flex-wrap gap-3">
         <FiltroFechas desde={desde} hasta={hasta} onDesde={setDesde} onHasta={setHasta} />
-        <button onClick={exportar} disabled={filtradas.length === 0} className="flex items-center gap-2 text-xs bg-primary text-white rounded-lg px-3 py-2 font-medium transition-all hover:scale-[1.03] disabled:opacity-50">
+        <button onClick={exportar} disabled={filtradas.length === 0} className="flex items-center gap-2 text-xs bg-primary text-white rounded-lg px-3 py-2 font-medium disabled:opacity-50">
           <Download size={14} /> Exportar CSV
         </button>
       </div>
@@ -465,14 +463,14 @@ function TabReposicion() {
         <>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
             {tarjetas.map((t) => (
-              <div key={t.etiqueta} className="bg-white border border-black/5 rounded-2xl shadow-sm p-4 animate-fade-in-up">
+              <div key={t.etiqueta} className="bg-white border border-black/5 rounded-2xl shadow-sm p-4">
                 <p className="text-xs text-muted">{t.etiqueta}</p>
                 <p className="font-display font-bold text-ink text-xl mt-1">{t.valor}</p>
               </div>
             ))}
           </div>
 
-          <div className="bg-white border border-black/5 rounded-2xl shadow-sm p-4 animate-fade-in-up">
+          <div className="bg-white border border-black/5 rounded-2xl shadow-sm p-4">
             <h3 className="font-display font-bold text-ink text-sm mb-1">Evolución semanal de solicitudes</h3>
             <p className="text-xs text-muted mb-3">Número de solicitudes por semana (desde el lunes indicado), según su estado actual.</p>
             <ResponsiveContainer width="100%" height={220}>
@@ -481,15 +479,15 @@ function TabReposicion() {
                 <YAxis allowDecimals={false} width={28} tick={{ fontSize: 12, fill: '#1A2226' }} axisLine={false} tickLine={false} />
                 <Tooltip cursor={{ fill: 'rgba(30,75,95,0.06)' }} contentStyle={{ borderRadius: 12, border: '1px solid rgba(0,0,0,0.08)', fontSize: 13 }} labelFormatter={(l) => 'Semana del ' + l} />
                 <Legend wrapperStyle={{ fontSize: 12 }} />
-                <Bar dataKey="pendiente" name="Pendientes" stackId="a" fill="#F59E0B" />
-                <Bar dataKey="aprobada" name="Aprobadas" stackId="a" fill="#3B82F6" />
-                <Bar dataKey="entregada" name="Entregadas" stackId="a" fill="#16A34A" />
-                <Bar dataKey="rechazada" name="Rechazadas" stackId="a" fill="#DC2626" radius={[6, 6, 0, 0]} />
+                <Bar isAnimationActive={false} dataKey="pendiente" name="Pendientes" stackId="a" fill="#F59E0B" />
+                <Bar isAnimationActive={false} dataKey="aprobada" name="Aprobadas" stackId="a" fill="#3B82F6" />
+                <Bar isAnimationActive={false} dataKey="entregada" name="Entregadas" stackId="a" fill="#16A34A" />
+                <Bar isAnimationActive={false} dataKey="rechazada" name="Rechazadas" stackId="a" fill="#DC2626" radius={[6, 6, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
 
-          <div className="bg-white border border-black/5 rounded-2xl shadow-sm p-4 animate-fade-in-up">
+          <div className="bg-white border border-black/5 rounded-2xl shadow-sm p-4">
             <h3 className="font-display font-bold text-ink text-sm mb-1">Unidades solicitadas por producto</h3>
             <p className="text-xs text-muted mb-3">Cada producto en su propia unidad (garrafa, pack, caja...).</p>
             <ResponsiveContainer width="100%" height={Math.max(Math.min(porProducto.length, 10) * 40, 120)}>
@@ -497,7 +495,7 @@ function TabReposicion() {
                 <XAxis type="number" hide />
                 <YAxis type="category" dataKey="nombre" width={150} tick={{ fontSize: 12, fill: '#1A2226' }} axisLine={false} tickLine={false} />
                 <Tooltip cursor={{ fill: 'rgba(30,75,95,0.06)' }} contentStyle={{ borderRadius: 12, border: '1px solid rgba(0,0,0,0.08)', fontSize: 13 }} />
-                <Bar dataKey="unidades" name="Unidades" fill="#1E4B5F" radius={[0, 6, 6, 0]} barSize={14} />
+                <Bar isAnimationActive={false} dataKey="unidades" name="Unidades" fill="#1E4B5F" radius={[0, 6, 6, 0]} barSize={14} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -544,7 +542,7 @@ function TabReposicion() {
                       <td className="px-4 py-3 text-ink whitespace-nowrap">{r.empleadas?.nombre_completo ?? 'Desconocida'}</td>
                       <td className="px-4 py-3 text-ink whitespace-nowrap">{r.ubicaciones_portales?.nombre ?? 'Desconocido'}</td>
                       <td className="px-4 py-3 text-ink whitespace-nowrap">{r.cantidad} {r.productos?.unidad ?? 'ud.'} · {r.productos?.nombre ?? 'Producto eliminado'}</td>
-                      <td className="px-4 py-3"><span className={`text-xs px-2.5 py-1 rounded-full font-medium ${badgeEstadoReposicion(r.estado)}`}>{r.estado}</span></td>
+                      <td className="px-4 py-3"><InsigniaEstado estado={r.estado} /></td>
                     </tr>
                   ))}
                 </tbody>
@@ -560,26 +558,20 @@ function TabReposicion() {
 export function InformesPage() {
   const [tab, setTab] = useState<Tab>('horas')
 
-  const tabs: { id: Tab; label: string }[] = [
-    { id: 'horas', label: 'Horas trabajadas' },
-    { id: 'asistencia', label: 'Asistencia por edificio' },
-    { id: 'fueraRadio', label: 'Fuera de radio' },
-    { id: 'justificantes', label: 'Justificantes' },
-    { id: 'reposicion', label: 'Reposición' },
-    { id: 'rentabilidad', label: 'Rentabilidad' },
-    { id: 'incidencias', label: 'Incidencias de turno' },
-    { id: 'calidad', label: 'Calidad' },
+  const tabs: { id: Tab; etiqueta: string }[] = [
+    { id: 'horas', etiqueta: 'Horas trabajadas' },
+    { id: 'asistencia', etiqueta: 'Asistencia por edificio' },
+    { id: 'fueraRadio', etiqueta: 'Fuera de radio' },
+    { id: 'justificantes', etiqueta: 'Justificantes' },
+    { id: 'reposicion', etiqueta: 'Reposición' },
+    { id: 'rentabilidad', etiqueta: 'Rentabilidad' },
+    { id: 'incidencias', etiqueta: 'Incidencias de turno' },
+    { id: 'calidad', etiqueta: 'Calidad' },
   ]
 
   return (
     <div className="space-y-4">
-      <div className="flex gap-2 border-b border-black/5 overflow-x-auto">
-        {tabs.map((t) => (
-          <button key={t.id} onClick={() => setTab(t.id)} className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${tab === t.id ? 'border-primary text-primary' : 'border-transparent text-muted'}`}>
-            {t.label}
-          </button>
-        ))}
-      </div>
+      <Pestanas opciones={tabs} activa={tab} onCambiar={setTab} />
 
       {tab === 'horas' && <TabHoras />}
       {tab === 'asistencia' && <TabAsistencia />}

@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { MapPin, AlertTriangle, RefreshCw } from 'lucide-react'
 import { useEmpleadasEnVivo, type EmpleadaEnVivo } from '../../hooks/useEmpleadasEnVivo'
 import { Skeleton } from '../../components/Skeleton'
 import { NumeroAnimado } from '../../components/NumeroAnimado'
-import { TarjetaLuz } from '../../components/TarjetaLuz'
+import { iniciales } from '../../lib/formato'
 
 function useAhora() {
   const [ahora, setAhora] = useState(() => Date.now())
@@ -20,30 +20,23 @@ function formatearDuracion(desde: string, ahora: number): string {
   return h > 0 ? `${h}h ${String(min % 60).padStart(2, '0')}m` : `${min}m`
 }
 
-function iniciales(nombre: string): string {
-  return nombre.split(' ').map((p) => p[0]).slice(0, 2).join('').toUpperCase()
-}
-
-function TarjetaEmpleada({ e, ahora, indice }: { e: EmpleadaEnVivo; ahora: number; indice: number }) {
+function TarjetaEmpleada({ e, ahora }: { e: EmpleadaEnVivo; ahora: number }) {
   const presente = e.estado === 'presente'
   const fuera = e.dentroDelRadio === false
   return (
-    <TarjetaLuz
-      className={`p-4 entrar transition-transform duration-300 hover:-translate-y-1 ${presente ? '' : 'opacity-70'}`}
-      style={{ '--i': Math.min(indice, 12) } as CSSProperties}
-    >
+    <div className="glass rounded-2xl p-4">
       <div className="flex items-center gap-3">
         <div className="relative shrink-0">
           <div
-            className={`w-11 h-11 rounded-2xl text-white text-sm font-semibold flex items-center justify-center shadow-md ${
-              presente ? 'bg-gradient-to-br from-accent to-violet' : 'bg-muted/60'
+            className={`w-11 h-11 rounded-full text-sm font-semibold flex items-center justify-center ${
+              presente ? 'bg-primary text-white' : 'bg-black/5 text-muted'
             }`}
           >
             {iniciales(e.nombre)}
           </div>
           <span
             className={`absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full border-2 border-white ${
-              presente ? 'bg-success punto-vivo' : 'bg-muted'
+              presente ? 'bg-success' : 'bg-muted'
             }`}
           />
         </div>
@@ -57,7 +50,7 @@ function TarjetaEmpleada({ e, ahora, indice }: { e: EmpleadaEnVivo; ahora: numbe
 
       {presente && (
         <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
-          <span className="inline-flex items-center gap-1 bg-white/60 rounded-full px-2.5 py-1 text-ink">
+          <span className="inline-flex items-center gap-1 bg-black/5 rounded-full px-2.5 py-1 text-ink">
             <MapPin size={12} /> {e.portal ?? 'Sin portal'}
           </span>
           {fuera && (
@@ -67,7 +60,7 @@ function TarjetaEmpleada({ e, ahora, indice }: { e: EmpleadaEnVivo; ahora: numbe
           )}
         </div>
       )}
-    </TarjetaLuz>
+    </div>
   )
 }
 
@@ -86,15 +79,15 @@ export function EnVivoPage() {
 
   return (
     <div className="space-y-6">
-      <section className="glass-oscuro luz rounded-3xl p-6 text-white entrar flex flex-wrap items-center justify-between gap-4">
+      <section className="glass-oscuro rounded-2xl p-5 sm:p-6 text-white flex flex-wrap items-center justify-between gap-4">
         <div>
-          <p className="flex items-center gap-2 text-sm text-white/70">
-            <span className="punto-vivo w-2 h-2 rounded-full bg-emerald-300" /> En directo
+          <p className="flex items-center gap-2 text-sm text-white/75">
+            <span className="w-2 h-2 rounded-full bg-emerald-300" /> En directo
             {actualizadoEn && ` · actualizado ${actualizadoEn.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}`}
           </p>
           <p className="font-display font-extrabold text-4xl mt-1 tabular-nums">
             <NumeroAnimado valor={presentes.length} />
-            <span className="text-white/60 text-xl"> / {empleadas.length} trabajando ahora</span>
+            <span className="text-white/75 text-xl"> / {empleadas.length} trabajando ahora</span>
           </p>
           {fueraDeRadio > 0 && (
             <p className="text-sm text-amber-200 mt-1 flex items-center gap-1">
@@ -104,7 +97,7 @@ export function EnVivoPage() {
         </div>
         <button
           onClick={recargar}
-          className="inline-flex items-center gap-2 rounded-xl bg-white/15 hover:bg-white/25 transition-colors px-4 py-2 text-sm font-medium"
+          className="inline-flex items-center gap-2 rounded-xl bg-white/15 hover:bg-white/25 px-4 py-2 text-sm font-medium"
         >
           <RefreshCw size={16} /> Actualizar
         </button>
@@ -113,27 +106,27 @@ export function EnVivoPage() {
       {cargando ? (
         <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-4">
           {Array.from({ length: 6 }, (_, i) => (
-            <div key={i} className="glass rounded-3xl p-4"><Skeleton className="h-11 w-full" /></div>
+            <div key={i} className="glass rounded-2xl p-4"><Skeleton className="h-11 w-full" /></div>
           ))}
         </div>
       ) : (
         <>
           <div>
-            <h3 className="font-display font-bold text-ink text-sm mb-3">Trabajando ahora ({presentes.length})</h3>
+            <h3 className="font-display font-bold text-ink mb-3">Trabajando ahora ({presentes.length})</h3>
             {presentes.length === 0 ? (
-              <p className="glass rounded-3xl p-6 text-sm text-muted">Nadie ha fichado entrada todavía.</p>
+              <p className="glass rounded-2xl p-6 text-sm text-muted">Nadie ha fichado entrada todavía.</p>
             ) : (
               <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-4">
-                {presentes.map((e, i) => <TarjetaEmpleada key={e.id} e={e} ahora={ahora} indice={i} />)}
+                {presentes.map((e) => <TarjetaEmpleada key={e.id} e={e} ahora={ahora} />)}
               </div>
             )}
           </div>
 
           {ausentes.length > 0 && (
             <div>
-              <h3 className="font-display font-bold text-ink text-sm mb-3">Sin fichar ({ausentes.length})</h3>
+              <h3 className="font-display font-bold text-ink mb-3">Sin fichar ({ausentes.length})</h3>
               <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-4">
-                {ausentes.map((e, i) => <TarjetaEmpleada key={e.id} e={e} ahora={ahora} indice={i} />)}
+                {ausentes.map((e) => <TarjetaEmpleada key={e.id} e={e} ahora={ahora} />)}
               </div>
             </div>
           )}

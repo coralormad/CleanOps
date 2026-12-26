@@ -10,7 +10,7 @@ export interface ConsumoItem {
 
 export const DIAS_CONSUMO = 30
 
-// Producto usado segun los cuestionarios de fin de turno de los ultimos 30 dias
+// Producto usado segun los cuestionarios de fin de turno de los últimos 30 dias
 export function useConsumoMensual() {
   const [items, setItems] = useState<ConsumoItem[]>([])
   const [cuestionarios, setCuestionarios] = useState(0)

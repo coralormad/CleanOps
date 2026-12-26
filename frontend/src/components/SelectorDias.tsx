@@ -1,5 +1,5 @@
 const ETIQUETAS = ['L', 'M', 'X', 'J', 'V', 'S', 'D']
-const NOMBRES = ['Lunes', 'Martes', 'Miercoles', 'Jueves', 'Viernes', 'Sabado', 'Domingo']
+const NOMBRES = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo']
 
 interface Props {
   seleccionados: number[]
@@ -17,7 +17,7 @@ export default function SelectorDias({ seleccionados, onChange }: Props) {
   }
 
   return (
-    <div className="flex gap-1.5" role="group" aria-label="Dias de la semana">
+    <div className="flex gap-1.5" role="group" aria-label="Días de la semana">
       {ETIQUETAS.map((etiqueta, i) => {
         const dia = i + 1
         const activo = seleccionados.includes(dia)
