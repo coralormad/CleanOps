@@ -39,7 +39,8 @@ Deno.serve(async (req) => {
       .eq('id', userData.user.id)
       .single()
 
-    if (!perfilSolicitante?.activo || !['supervisor', 'gerencia'].includes(perfilSolicitante.rol)) {
+    // Una cuenta desactivada conserva un token valido un rato: tambien se comprueba aqui, en el servidor.
+    if (!perfilSolicitante || !perfilSolicitante.activo || !['supervisor', 'gerencia'].includes(perfilSolicitante.rol)) {
       return new Response(JSON.stringify({ error: 'No autorizada' }), {
         status: 403,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
