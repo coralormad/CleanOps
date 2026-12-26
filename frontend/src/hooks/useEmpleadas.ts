@@ -59,7 +59,20 @@ export function useEmpleadas() {
     })
     setGuardando(false)
 
-    if (error) return { ok: false, mensaje: 'Error al crear la empleada: ' + error.message }
+    if (error) {
+      // Con un estado no-2xx, el motivo real viene en el cuerpo de la respuesta.
+      let detalle = error.message
+      const respuesta = (error as { context?: Response }).context
+      if (respuesta && typeof respuesta.json === 'function') {
+        try {
+          const cuerpo = await respuesta.json()
+          if (cuerpo?.error) detalle = cuerpo.error
+        } catch {
+          // el cuerpo no era JSON; nos quedamos con el mensaje genérico
+        }
+      }
+      return { ok: false, mensaje: 'Error al crear la empleada: ' + detalle }
+    }
     if (data?.error) return { ok: false, mensaje: data.error }
 
     await cargar()

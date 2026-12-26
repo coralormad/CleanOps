@@ -16,7 +16,7 @@ export function ProtectedRoute({ children, rolesPermitidos }: Props) {
   if (!perfil) return <Navigate to="/login" replace state={{ desde: location.pathname + location.search }} />
 
   if (rolesPermitidos && !rolesPermitidos.includes(perfil.rol)) {
-    const destino = perfil.rol === 'empleada' ? '/' : '/admin/dashboard'
+    const destino = perfil.rol === 'empleada' ? '/' : perfil.rol === 'cliente' ? '/cliente' : '/admin/dashboard'
     return <Navigate to={destino} replace />
   }
 

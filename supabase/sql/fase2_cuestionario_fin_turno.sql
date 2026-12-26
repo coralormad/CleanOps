@@ -34,18 +34,24 @@ alter table cuestionarios_turno  enable row level security;
 alter table cuestionario_items   enable row level security;
 
 -- Staff: gestion completa
+drop policy if exists staff_all on productos_ubicacion;
 create policy staff_all on productos_ubicacion for all
   using (exists (select 1 from empleadas e where e.id = auth.uid() and e.rol in ('supervisor','gerencia')))
   with check (exists (select 1 from empleadas e where e.id = auth.uid() and e.rol in ('supervisor','gerencia')));
+drop policy if exists staff_select on cuestionarios_turno;
 create policy staff_select on cuestionarios_turno for select
   using (exists (select 1 from empleadas e where e.id = auth.uid() and e.rol in ('supervisor','gerencia')));
+drop policy if exists staff_select on cuestionario_items;
 create policy staff_select on cuestionario_items for select
   using (exists (select 1 from empleadas e where e.id = auth.uid() and e.rol in ('supervisor','gerencia')));
 
 -- Empleada: lee los productos asignados y crea/lee sus propios cuestionarios
+drop policy if exists empleada_select on productos_ubicacion;
 create policy empleada_select on productos_ubicacion for select using (auth.uid() is not null);
+drop policy if exists empleada_all on cuestionarios_turno;
 create policy empleada_all on cuestionarios_turno for all
   using (empleada_id = auth.uid()) with check (empleada_id = auth.uid());
+drop policy if exists empleada_all on cuestionario_items;
 create policy empleada_all on cuestionario_items for all
   using (exists (select 1 from cuestionarios_turno c where c.id = cuestionario_id and c.empleada_id = auth.uid()))
   with check (exists (select 1 from cuestionarios_turno c where c.id = cuestionario_id and c.empleada_id = auth.uid()));

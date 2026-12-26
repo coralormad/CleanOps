@@ -14,7 +14,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .single()
 
     if (error || !data) {
-      setPerfil(null)
+      // Sin perfil de empleada: puede ser una cuenta de cliente (portal de solo lectura)
+      const { data: acceso } = await supabase.from('cliente_accesos').select('cliente').eq('usuario_id', userId).maybeSingle()
+      setPerfil(acceso ? { id: userId, nombreCompleto: acceso.cliente, rol: 'cliente' } : null)
       return
     }
 
