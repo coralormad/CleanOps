@@ -35,7 +35,7 @@ Deno.serve(async (req) => {
 
     const { data: perfilSolicitante } = await clienteAdmin
       .from('empleadas')
-      .select('rol, activo')
+      .select('rol, activo, empresa_id')
       .eq('id', userData.user.id)
       .single()
 
@@ -74,6 +74,8 @@ Deno.serve(async (req) => {
       nombre_completo: nombreCompleto,
       rol: 'empleada',
       activo: true,
+      // La nueva empleada pertenece a la empresa de quien la crea (service role no tiene auth.uid())
+      empresa_id: perfilSolicitante.empresa_id,
     })
 
     if (errorPerfil) {
