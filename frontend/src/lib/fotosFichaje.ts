@@ -5,16 +5,19 @@ import { supabase } from './supabaseClient'
 const BUCKET_FOTOS = 'fichajes'
 const CADUCIDAD_URL_SEGUNDOS = 3600
 
-// Fichajes antiguos guardaron una URL publica completa; se devuelve tal cual (ver docs de seguridad F1).
-export function esUrlPublicaLegada(valor: string): boolean {
-  return /^https?:\/\//.test(valor)
+const MARCA_URL_PUBLICA = '/storage/v1/object/public/' + BUCKET_FOTOS + '/'
+
+// Fichajes antiguos guardaron una URL publica completa: con el bucket privado esa URL ya no abre,
+// asi que se extrae la ruta y se firma igual que las nuevas.
+export function rutaDeFoto(valor: string): string {
+  const posicion = valor.indexOf(MARCA_URL_PUBLICA)
+  if (posicion < 0) return valor
+  return decodeURIComponent(valor.slice(posicion + MARCA_URL_PUBLICA.length).split('?')[0])
 }
 
 export async function obtenerUrlFoto(valor: string | null): Promise<string | null> {
   if (!valor) return null
-  if (esUrlPublicaLegada(valor)) return valor
-
-  const { data, error } = await supabase.storage.from(BUCKET_FOTOS).createSignedUrl(valor, CADUCIDAD_URL_SEGUNDOS)
+  const { data, error } = await supabase.storage.from(BUCKET_FOTOS).createSignedUrl(rutaDeFoto(valor), CADUCIDAD_URL_SEGUNDOS)
   if (error) {
     console.error('Error generando URL firmada de foto', error)
     return null
